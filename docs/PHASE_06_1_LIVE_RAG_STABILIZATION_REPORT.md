@@ -1,6 +1,19 @@
 # Phase 6.1 • Live RAG stabilization
 
-## Status and provenance
+## Live closure • 15 December 2026
+
+At 7fe52ef the report-only evaluator replayed the smoke, dev, regression and new checkpoints in outputs/phase61 using live=True, real=True and report_only=True. All four recomputed identities, ordered cases, metrics and reviews exactly matched the corresponding JSON artifacts. Code fingerprint cfbd1d69be1bab424fde9303ae1e2ff2a929b83f8d9970278f33c4ee11344224, plan-v2, MiniLM, Groq openai/gpt-oss-20b, configuration, KB and fixture hashes agreed. No provider requests were repeated. Earlier pending notes below describe the original offline checkpoint.
+
+| Split | Correct categories | Delivered | Local abstentions | Valid citations | Supported quotes | Calls | Tokens |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Smoke | 1/1 | 1/1 | 0 | 3/3 | 1/1 | 1 | 1,083 |
+| Development | 19/21 | 14/16 | 5 | 32/32 | 2/2 | 16 | 15,521 |
+| Regression | 10/12 | 8/10 | 2 | 18/18 | 1/1 | 10 | 10,686 |
+| New holdout | 16/16 | 14/14 | 2 | 29/29 | 1/1 | 14 | 13,676 |
+
+Excluding smoke, agreement reached 45/49 (91.84%) and delivery 36/40 (90%). All 79 citations and four quoted statements passed checks. The 40 calls used 39,883 tokens with zero retries, deferrals or fallbacks. Smoke generation took 1.17 s. All 11 prior misses resolved. The only misses were PROVIDER_ABSTAIN on no-airflow, denial, negative and alternate. Development delivery of 87.5% missed its 90% goal. Close with this limitation and no prompt changes. Small synthetic results do not establish production accuracy.
+
+## Original offline status and provenance
 
 Offline verified against cached MiniLM and controlled generation. The combination of enabled live evaluation and credentials was unavailable. There were zero new external requests. The old Groq results below were reproduced from archived outputs. No revised live agreement, cost or latency has been measured.
 
