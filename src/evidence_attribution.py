@@ -28,7 +28,7 @@ def remove_bullet(line):
 # PARSE PROJECT AND EXPERIENCE RECORDS
 # --------------------------------------------------
 
-def parse_project_and_experience(resume_text):
+def parse_project_and_experience(resume_text, *, include_training=False):
 
     records = []
 
@@ -44,7 +44,7 @@ def parse_project_and_experience(resume_text):
             continue
 
         # Detect major resume sections
-        detected_section = detect_heading(line)
+        detected_section = detect_heading(line, include_training=include_training)
 
         if detected_section:
             current_section = detected_section

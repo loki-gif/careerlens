@@ -1,4 +1,3 @@
-
 import re
 
 if __package__:
@@ -65,12 +64,12 @@ def is_header_or_contact_information(sentence):
 # STRUCTURED EVIDENCE EXTRACTION
 # --------------------------------------------------
 
-def extract_structured_evidence(resume_text):
+def extract_structured_evidence(resume_text, *, include_short=False):
 
-    sections = detect_sections(resume_text)
+    sections = detect_sections(resume_text, include_training=include_short)
 
     # Parse project and experience records once
-    attributed_records = parse_project_and_experience(resume_text)
+    attributed_records = parse_project_and_experience(resume_text, include_training=include_short)
 
     structured_evidence = []
 
@@ -107,7 +106,7 @@ def extract_structured_evidence(resume_text):
 
                     sentence = sentence.strip()
 
-                    if len(sentence.split()) < 3:
+                    if not include_short and len(sentence.split()) < 3:
                         continue
 
                     structured_evidence.append({
@@ -129,9 +128,11 @@ def extract_structured_evidence(resume_text):
 
                 sentence = sentence.strip()
 
-                if len(sentence.split()) < 3:
+                if (not include_short or section_name == "summary") and len(sentence.split()) < 3:
                     continue
 
+                if include_short and any(pattern.search(sentence) for pattern in (EMAIL_PATTERN, PHONE_PATTERN, URL_PATTERN)):
+                    continue
                 # Header/contact filtering applies to summary
                 if section_name == "summary":
 

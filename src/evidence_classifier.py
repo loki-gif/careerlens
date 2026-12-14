@@ -69,13 +69,15 @@ def normalize_text(text):
     return text.strip()
 
 
-def detect_heading(line):
+def detect_heading(line, *, include_training=False):
     """Identify whether a line is a resume section heading."""
 
     normalized_line = normalize_text(line)
 
     # Remove trailing punctuation
     normalized_line = normalized_line.rstrip(" :.")
+    if include_training and normalized_line in ("training", "courses", "professional training"):
+        return "training"
 
     for section, headings in SECTION_HEADINGS.items():
 
@@ -88,7 +90,7 @@ def detect_heading(line):
 
 
 
-def detect_sections(resume_text):
+def detect_sections(resume_text, *, include_training=False):
     sections = {
         "skills": "",
         "projects": "",
@@ -107,10 +109,11 @@ def detect_sections(resume_text):
         if not clean_line:
             continue
 
-        detected_section = detect_heading(clean_line)
+        detected_section = detect_heading(clean_line, include_training=include_training)
 
         if detected_section:
             current_section = detected_section
+            sections.setdefault(current_section, "")
         else:
             sections[current_section] += "\n" + clean_line
 

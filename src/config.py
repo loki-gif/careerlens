@@ -1,6 +1,7 @@
 """Experimental, uncalibrated semantic settings."""
 from dataclasses import dataclass
 
+MATCHING_MODES = ("semantic", "hybrid")
 MODES = ("curated", "dynamic", "auto")
 MODEL_NAME = "all-MiniLM-L6-v2"
 MIN_SIMILARITY = 0.35
@@ -19,7 +20,14 @@ class AnalysisConfig:
     top_k: int = TOP_K
     extraction_mode: str = "curated"
 
+    matching_mode: str = "semantic"
+    hybrid_min_similarity: float = 0.45
+
     def __post_init__(self):
+        if self.matching_mode not in MATCHING_MODES:
+            raise ValueError("Unknown matching mode.")
+        if type(self.hybrid_min_similarity) not in (float, int) or not 0 <= self.hybrid_min_similarity <= 1:
+            raise ValueError("Expected hybrid_min_similarity in [0, 1].")
         if self.extraction_mode not in MODES:
             raise ValueError("Unknown extraction mode.")
         if not isinstance(self.model_name, str) or not self.model_name.strip():

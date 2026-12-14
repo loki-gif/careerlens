@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .analysis_service import AnalysisError, DocumentError, analyze_documents
 from .schemas import Priority
-from .config import AnalysisConfig, MODES
+from .config import AnalysisConfig, MATCHING_MODES, MODES
 from .provider import ExtractionError
 from .semantic_matching import ModelLoadError
 
@@ -14,6 +14,7 @@ def report(result):
     meta = result.metadata
     print(f"Requirements: {meta.requirement_count} | Evidence: {meta.evidence_count} "
           f"| Unique: {meta.unique_evidence_count} | Matches: {meta.match_count}")
+    print("Matching:", meta.matching_mode)
     info = meta.extraction
     print(f"Extraction: {info.requested_mode} -> {info.method} | Fallback: {info.fallback}")
     for warning in meta.warnings:
@@ -27,6 +28,18 @@ def report(result):
             print(f"{req.text} [{req.category}, {req.relationship}]")
             for source in req.sources:
                 print(f"  Source ({source.priority.value}): {source.text}")
+            if meta.matching_mode == "hybrid":
+                print(f"  {group.outcome} - {group.explanation}")
+                for member in group.members:
+                    print(f"  {member.text}: {member.outcome} - {member.explanation}")
+                    for q in member.constraints:
+                        print(f"    {q.kind} {q.required}: {q.status} ({q.observed or 'no explicit claim'})")
+                    for c in member.candidates:
+                        record = result.evidence[int(c.evidence_id[1:])-1]
+                        print(f"    {c.evidence_id} {c.method} cosine {c.similarity:.4f} "
+                              f"{c.assessment.quality} [{record.section} {record.source_title or ''}]")
+                        print(f"      {record.evidence}\n      {c.assessment.explanation}")
+                continue
             if req.limitation:
                 print("  " + req.limitation)
             if not group.matches:
@@ -44,10 +57,12 @@ def main(argv=None):
     parser.add_argument("--format", choices=["text", "json"], default="text")
     parser.add_argument("--output", type=Path, help="Save JSON to a new file")
     parser.add_argument("--extraction-mode", choices=MODES, default="curated")
+    parser.add_argument("--matching-mode", choices=MATCHING_MODES, default="semantic")
     args = parser.parse_args(argv)
     try:
         result = analyze_documents(args.resume, args.job,
-                                   config=AnalysisConfig(extraction_mode=args.extraction_mode))
+                                   config=AnalysisConfig(extraction_mode=args.extraction_mode,
+                                                         matching_mode=args.matching_mode))
         if args.output or args.format == "json":
             payload = json.dumps(result.to_dict(), indent=2, allow_nan=False)
             if args.output:

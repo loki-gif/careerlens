@@ -67,10 +67,58 @@ class SemanticMatch(ResumeEvidence):
     classification: str
 
 
+@dataclass(frozen=True)
+class TermHit:
+    start: int
+    end: int
+    text: str
+    alias: bool
+
+
+@dataclass(frozen=True)
+class EvidenceAssessment:
+    quality: str
+    reason: str
+    explanation: str
+
+
+@dataclass
+class EvidenceCandidate:
+    # E1 denotes the first record in AnalysisResult.evidence.
+    evidence_id: str
+    method: str
+    similarity: float
+    hits: list[TermHit]
+    assessment: EvidenceAssessment
+    explanation: str
+
+
+@dataclass
+class QualificationAssessment:
+    kind: str
+    required: str
+    status: str
+    evidence_id: str | None = None
+    observed: str | None = None
+
+
+@dataclass
+class MemberMatchResult:
+    text: str
+    candidates: list[EvidenceCandidate]
+    evidence_quality: str
+    constraints: list[QualificationAssessment]
+    outcome: str
+    explanation: str
+
+
 @dataclass
 class RequirementResult:
     requirement: JobRequirement
     matches: list[SemanticMatch]
+    members: list[MemberMatchResult] = field(default_factory=list)
+    outcome: str | None = None
+    explanation: str | None = None
 
 
 @dataclass
@@ -82,6 +130,7 @@ class AnalysisMetadata:
     match_count: int
     warnings: list[str]
     extraction: Extraction | None = None
+    matching_mode: str = "semantic"
 
 
 @dataclass

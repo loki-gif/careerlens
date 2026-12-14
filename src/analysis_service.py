@@ -3,6 +3,7 @@ from pathlib import Path
 from .config import AnalysisConfig, DEFAULT_CONFIG
 from .extract_text import DocumentError, extract_text
 from .extraction import extract_job
+from .hybrid_matching import hybrid_match
 from .provider import ExtractionError
 from .schemas import (
     AnalysisMetadata, AnalysisResult,
@@ -50,7 +51,8 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
         requirements, extraction = extract_job(job_description_text, config.extraction_mode, provider)
 
         stage = "resume evidence extraction"
-        records = extract_structured_evidence(clean_text(resume_text))
+        hybrid = config.matching_mode == "hybrid"
+        records = extract_structured_evidence(clean_text(resume_text), include_short=hybrid)
         unique = {ResumeEvidence(**item): item for item in records}
         warnings = list(extraction.warnings)
         if not requirements:
@@ -60,7 +62,10 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
 
         stage = "semantic matching"
         groups = [RequirementResult(req, []) for req in requirements]
-        if requirements and unique:
+        if hybrid:
+            stage = "hybrid matching"
+            groups = hybrid_match(requirements, list(unique), config, model)
+        elif requirements and unique:
             matcher = SemanticMatcher(config=config, model=model)
             rows = matcher.calculate_similarity(
                 [req.text for req in requirements], list(unique.values())
@@ -68,8 +73,9 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
             for group, row in zip(groups, rows, strict=True):
                 group.matches = [SemanticMatch(**item) for item in row["matches"]]
 
+        count = sum(len(g.matches) + sum(len(m.candidates) for m in g.members) for g in groups)
         metadata = AnalysisMetadata(config, len(groups), len(records), len(unique),
-                                    sum(len(g.matches) for g in groups), warnings, extraction)
+                                    count, warnings, extraction, config.matching_mode)
         return AnalysisResult(groups, list(unique), metadata)
     except (ModelLoadError, ExtractionError):
         raise

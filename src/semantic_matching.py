@@ -43,6 +43,10 @@ class SemanticMatcher:
                 self._model = _load_model(self.model_name)
         return self._model
 
+    def matrix(self, queries, statements):
+        """One batch per side. Callers skip empty inputs."""
+        return cosine_similarity(self.model.encode(queries), self.model.encode(statements))
+
     def calculate_similarity(self, job_requirements, resume_evidence):
 
         if not job_requirements or not resume_evidence:
@@ -74,17 +78,7 @@ class SemanticMatcher:
         ]
 
 
-        # Generate embeddings
-        job_embeddings = self.model.encode(job_requirements)
-
-        resume_embeddings = self.model.encode(evidence_texts)
-
-
-        # Calculate cosine similarity
-        similarity_matrix = cosine_similarity(
-            job_embeddings,
-            resume_embeddings
-        )
+        similarity_matrix = self.matrix(job_requirements, evidence_texts)
 
 
         results = []

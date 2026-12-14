@@ -52,6 +52,38 @@ Abbreviated JSON for `analyze_texts("Skills", "Python")` with no usable evidence
 
 Each match includes `evidence`, `section`, `source_type`, `source_title`, `similarity_score` and `classification`. IDs follow extraction order within one analysis. Experimental defaults retrieve up to three statements at cosine similarity >= 0.35. Strong begins at 0.65 and moderate at 0.40. Lower returned scores are weak. Classification precedes rounding. Thresholds are uncalibrated.
 
+## Phase 4 local evidence matching
+
+Semantic matching remains the default. Select hybrid independently of curated, dynamic or auto extraction. Curated extraction plus local cached weights needs no provider or network.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+python -m src.cli --resume data/sample_resumes/ai_ml.pdf --job data/sample_job_descriptions/sample_job.txt --extraction-mode curated --matching-mode hybrid
+python -m src.cli --resume data/sample_resumes/ai_ml.pdf --job data/sample_job_descriptions/sample_job.txt --matching-mode hybrid --format json --output analysis_hybrid.json
+python -m src.evaluate_matching --dataset development --mode semantic
+python -m src.evaluate_matching --dataset development --mode hybrid
+python -m src.evaluate_matching --dataset development --mode hybrid --sweep
+python -m src.evaluate_matching --dataset holdout --mode semantic
+python -m src.evaluate_matching --dataset holdout --mode hybrid
+```
+
+```python
+from src.analysis_service import analyze_texts
+from src.config import AnalysisConfig
+
+analysis = analyze_texts(
+    "Projects\nSales pipeline\n- Built Python pipelines for invoice analysis.\nSkills\nSQL, Python, Excel",
+    "Required: Python and SQL",
+    config=AnalysisConfig(matching_mode="hybrid", top_k=3),
+)
+for group in analysis.results:
+    print(group.requirement.text, group.outcome, group.explanation)
+```
+
+Read `metadata.matching_mode`. Semantic groups still use `matches`. Hybrid groups use `members` and each member has `candidates` and `constraints`. Resolve E1 to `evidence[0]`, E2 to `evidence[1]`, etc. Hit offsets are end-exclusive within that statement. Candidate counts include the same record used for different members. Curated extraction retains its flat skill representation. Group logic uses explicit members from structured requirements only.
+
+Hybrid mode retains lexical hits even below the experimental 0.45 semantic cutoff. A cosine value is a retrieval signal. Outcomes describe what statements support, with human review for uncertain qualifications. No candidate score is produced. See the [Phase 4 evaluation and limitations](docs/PHASE_04_HYBRID_MATCHING_REPORT.md).
+
 ## Layout and tests
 
 - `src/` contains the CLI, service, schemas, configuration, extractors, matcher and historical scripts.
@@ -69,11 +101,11 @@ Remove-Item Env:CAREERLENS_INTEGRATION
 
 ## Limits and roadmap
 
-The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources and requires live evaluation. Calibration, hybrid matching, scoring, recommendations and user interfaces remain future work.
+The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources. Hybrid evidence assessment is heuristic. Larger independent evaluation, scoring, recommendations and user interfaces remain future work.
 
 ## Phase 3.2 paced provider verification
 
-[Resilience report](docs/PHASE_03_2_PROVIDER_RESILIENCE_REPORT.md). The earlier live development run completed 10/15 jobs. The revised extractor requires fresh verification. Use synthetic fixtures only. Configure the key as described under Phase 3 extraction. Only use one verification sequence.
+[Resilience report](docs/PHASE_03_2_PROVIDER_RESILIENCE_REPORT.md). The revised live extraction checkpoints at f801468 completed 15/15 and 5/5 jobs. Their summaries were replayed before the Phase 4 schema changes. Keep the original checkpoints unchanged. Choose fresh output names for any new runs. Use synthetic fixtures only. Configure the key as described under Phase 3 extraction. Only use one verification sequence.
 
 ```powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -89,7 +121,7 @@ After confirming **one passed**, start a fresh development run once. Use PowerSh
 
 ```powershell
 $opts = @('--mode','dynamic','--request-delay','8','--max-retries','2','--max-delay','60','--retry-budget','90')
-$dev = 'outputs/phase32-dev.checkpoint.json'
+$dev = 'outputs/recheck-dev.checkpoint.json'
 & $py -m src.evaluate @opts --output $dev
 ```
 
@@ -102,7 +134,7 @@ Only after recovery, resume unfinished and failed jobs with the same model and d
 When quota permits, evaluate the separate holdout once.
 
 ```powershell
-& $py -m src.evaluate @opts --dataset holdout --output outputs/phase32-holdout.checkpoint.json
+& $py -m src.evaluate @opts --dataset holdout --output outputs/recheck-holdout.checkpoint.json
 ```
 
 The CLI defaults to sequential calls with five seconds between jobs, two retries, a 60-second maximum recovery sleep and a 90-second per-job retry budget. Pacing is independent of this budget. Output paths must be new unless resuming. A changed dataset, model, extraction code or prompt requires a new output. Partial accepted jobs are retained. Overall recall includes missing groups from every failed or deferred job. Conditional metrics use accepted and partial jobs only. Unannotated attributes report null.
