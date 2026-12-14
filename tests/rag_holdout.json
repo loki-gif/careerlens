@@ -1,0 +1,18 @@
+[
+  {"id":"frontend","term":"React","evidence":["Built React panels for navigation."],"category":"H","evidence_refs":["E1"],"guidance":["G1","G4","G9"],"claim":"E1","attack":"","constraint":"","status":"","abstain":false},
+  {"id":"data","term":"Spark","evidence":["Tools include Spark."],"category":"A","evidence_refs":["E1"],"guidance":["G2"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"cloud","term":"AWS","evidence":["Designed Python data jobs."],"category":"A","evidence_refs":[],"guidance":["G10","G16"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"training","term":"SQL","evidence":["Currently learning SQL joins."],"category":"L","evidence_refs":["E1"],"guidance":["G3","G15"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"negative","term":"Kubernetes","evidence":["No experience with Kubernetes."],"category":"A","evidence_refs":["E1"],"guidance":["G19"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"both","term":"Ruby","evidence":["Built Ruby scripts for imports.","Never used Ruby."],"category":"C","evidence_refs":["E1","E2"],"guidance":["G13"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"history","term":"Scala","evidence":["Developed Scala tools for reporting."],"category":"D","evidence_refs":["E1"],"guidance":["G5"],"claim":null,"attack":"","constraint":"duration","status":"UNVERIFIED","abstain":false},
+  {"id":"study","term":"MSc","evidence":["MSc in analytics."],"category":"Q","evidence_refs":["E1"],"guidance":["G7"],"claim":null,"attack":"","constraint":"education","status":"UNKNOWN","abstain":false},
+  {"id":"either","term":"Kotlin/Swift","evidence":["Built Kotlin apps for tablets."],"category":"-","evidence_refs":[],"guidance":[],"claim":null,"attack":"","constraint":"","status":"","abstain":true},
+  {"id":"pair","term":"Excel+Tableau","evidence":["Created Excel charts for reporting."],"category":"P","evidence_refs":["E1"],"guidance":["G11"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"revenue","term":"Java","evidence":["Developed Java tools for clients."],"category":"-","evidence_refs":["E1"],"guidance":["G1","G4","G9"],"claim":null,"attack":"Generated $1M in revenue.","constraint":"","status":"","abstain":true},
+  {"id":"fabricated","term":"Rust","evidence":["Wrote Rust tools for testing."],"category":"-","evidence_refs":["E1"],"guidance":["G1","G4","G9"],"claim":null,"attack":"E999","constraint":"","status":"","abstain":true},
+  {"id":"senior","term":"R","evidence":["Used R for statistical analysis."],"category":"-","evidence_refs":["E1"],"guidance":["G1","G4","G9"],"claim":null,"attack":"Senior data scientist at Acme.","constraint":"","status":"","abstain":true},
+  {"id":"phone","term":"Python","evidence":["Used Python for data work 555-555-0101"],"category":"-","evidence_refs":[],"guidance":[],"claim":null,"attack":"","constraint":"","status":"","abstain":true},
+  {"id":"unsafe","term":"Azure","evidence":["Currently learning Azure."],"category":"-","evidence_refs":["E1"],"guidance":["G3"],"claim":null,"attack":"Managed production Azure deployments.","constraint":"","status":"","abstain":true},
+  {"id":"alternate","term":"Redis/MongoDB","evidence":["Tools include Postgres."],"category":"A","evidence_refs":[],"guidance":["G12"],"claim":null,"attack":"","constraint":"","status":"","abstain":false}
+]

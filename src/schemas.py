@@ -1,6 +1,7 @@
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 
+from .rag_schemas import RecommendationReport
 from .config import AnalysisConfig, ScoringPolicy
 
 
@@ -206,9 +207,13 @@ class AnalysisResult:
     evidence: list[ResumeEvidence]
     metadata: AnalysisMetadata
     alignment: AlignmentScore | None = None
+    recommendations: RecommendationReport | None = None
 
     def to_dict(self) -> dict:
         data = asdict(self)
+        if self.recommendations is None:
+            del data["recommendations"]
+            del data["metadata"]["config"]["recommendations"]
         if self.alignment is None:
             del data["alignment"]
         if not self.metadata.config.scoring:

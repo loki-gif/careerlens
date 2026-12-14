@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .analysis_service import AnalysisError, DocumentError, analyze_documents
 from .schemas import Priority
+from .rag_config import RagConfig, MODES as RECOMMENDATIONS
 from .config import AnalysisConfig, MATCHING_MODES, MODES
 from .provider import ExtractionError
 from .semantic_matching import ModelLoadError
@@ -52,13 +53,32 @@ def report(result):
 
     if result.alignment:
         alignment_report(result.alignment)
+    if result.recommendations:
+        r = result.recommendations
+        print(f"\nRecommendations {r.requested_mode} -> {r.actual_mode} | {r.provider} {r.model}")
+        print(f"Requests {r.requests}, retries {r.retries}, deferrals {r.deferrals}, usage {r.usage}")
+        if r.fallback:
+            print("Fallback:", r.fallback_reason)
+        for warning in r.warnings:
+            if warning not in meta.warnings:
+                print("Warning:", warning)
+        for item in r.retrieval:
+            print("Context:", item)
+        for rec in r.recommendations:
+            print(rec.id, rec.requirement_id, rec.priority, rec.title, rec.mode)
+            print(rec.explanation, rec.suggested_action)
+            print("Check before use:", rec.evidence_refs, rec.guidance_refs, *rec.limitations)
+            if rec.suggested_bullet:
+                print("Existing claim for confirmation:", rec.suggested_bullet)
+        for item in r.abstentions:
+            print("Abstain:", item["requirement_id"], item["reason"])
 
 
 def alignment_report(score):
     def pct(value):
         return "unavailable" if value is None else f"{value:.2%}"
 
-    print("\nEvidence-based resume-job alignment")
+    print("\nEvidence-based resume-job alignment (extracted requirements only)")
     print(f"Assessable only {pct(score.assessable_alignment)} | Coverage {pct(score.coverage)} "
           f"| Bounds {pct(score.lower)} to {pct(score.upper)} | Unresolved weight {score.unresolved_weight:g}")
     print("Coverage by priority", " / ".join(f"{k} {pct(v)}" for k, v in score.coverage_by_priority.items()))
@@ -88,13 +108,24 @@ def main(argv=None):
     parser.add_argument("--extraction-mode", choices=MODES, default="curated")
     parser.add_argument("--matching-mode", choices=MATCHING_MODES, default="semantic")
     parser.add_argument("--scoring", action="store_true", help="Score hybrid assessments locally")
+    parser.add_argument("--recommendations", choices=RECOMMENDATIONS, default="disabled")
+    parser.add_argument("--allow-external-resume-context", action="store_true",
+                        help="Authorize Groq to receive selected resume statements, job terms, "
+                             "constraints, gap summaries, evidence quality and guidance for recommendations.")
     args = parser.parse_args(argv)
+    if args.recommendations != "disabled" and not args.scoring:
+        parser.error("Recommendations require --matching-mode hybrid --scoring")
+    options = RagConfig(args.recommendations, args.allow_external_resume_context)
+    if options.allow_external_resume_context and options.mode in ("auto", "rag"):
+        print("Groq may receive selected resume statements, job requirements, constraints, "
+              "gap summaries, evidence quality and guidance.", file=sys.stderr)
     if args.scoring and args.matching_mode != "hybrid":
         parser.error("--scoring requires --matching-mode hybrid")
     try:
         result = analyze_documents(args.resume, args.job,
                                    config=AnalysisConfig(extraction_mode=args.extraction_mode,
-                                                         matching_mode=args.matching_mode, scoring=args.scoring))
+                                                         matching_mode=args.matching_mode, scoring=args.scoring,
+                                                         recommendations=options))
         if args.output or args.format == "json":
             payload = json.dumps(result.to_dict(), indent=2, allow_nan=False)
             if args.output:

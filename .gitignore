@@ -17,6 +17,10 @@ resumes/
 *.docx
 analysis*.json
 alignment*.json
+recommendation*.json
+rag_report*.json
+*.npy
+*.npz
 outputs/
 reports/
 *.checkpoint.json

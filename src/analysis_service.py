@@ -9,6 +9,8 @@ from .schemas import (
     AnalysisMetadata, AnalysisResult,
     RequirementResult, ResumeEvidence, SemanticMatch,
 )
+from .rag_service import recommend
+from .recommendation_retrieval import extraction_scope
 from .scoring import score_analysis
 from .semantic_matching import ModelLoadError, SemanticMatcher
 from .structured_evidence import extract_structured_evidence
@@ -33,13 +35,13 @@ def _read(path, label):
 
 
 def analyze_documents(resume_path: str | Path, job_description_path: str | Path,
-                      *, config: AnalysisConfig = DEFAULT_CONFIG, model=None, provider=None) -> AnalysisResult:
+                      *, config: AnalysisConfig = DEFAULT_CONFIG, model=None, provider=None, generator=None) -> AnalysisResult:
     return analyze_texts(_read(resume_path, "Resume"), _read(job_description_path, "Job"),
-                         config=config, model=model, provider=provider)
+                         config=config, model=model, provider=provider, generator=generator)
 
 
 def analyze_texts(resume_text: str, job_description_text: str, *,
-                  config: AnalysisConfig = DEFAULT_CONFIG, model=None, provider=None) -> AnalysisResult:
+                  config: AnalysisConfig = DEFAULT_CONFIG, model=None, provider=None, generator=None) -> AnalysisResult:
     """An injected encoder must implement encode(list[str]) and match config.model_name."""
     for label, value in (("Resume", resume_text), ("Job", job_description_text)):
         if not isinstance(value, str) or not value.strip():
@@ -55,6 +57,8 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
         hybrid = config.matching_mode == "hybrid"
         records = extract_structured_evidence(clean_text(resume_text), include_short=hybrid)
         unique = {ResumeEvidence(**item): item for item in records}
+        if config.scoring:
+            extraction_scope(job_description_text, requirements, extraction)
         warnings = list(extraction.warnings)
         if not requirements:
             warnings.append("No recognized job requirements.")
@@ -81,6 +85,8 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
         if config.scoring:
             stage = "alignment scoring"
             result.alignment = score_analysis(result)
+            stage = "recommendations"
+            result.recommendations = recommend(result, model=model, generator=generator)
         return result
     except (ModelLoadError, ExtractionError):
         raise

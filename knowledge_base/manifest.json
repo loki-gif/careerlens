@@ -1,0 +1,274 @@
+{
+  "version": "1.0",
+  "provenance": "Original CareerLens project guidance",
+  "author": "CareerLens",
+  "documents": [
+    {
+      "id": "G1",
+      "title": "Evidence-based bullets",
+      "category": [
+        "highlight"
+      ],
+      "topics": [
+        "action",
+        "project",
+        "responsibility"
+      ],
+      "content": "Lead with a task you actually performed. Connect it to the deliverable you can show and preserve your original scope."
+    },
+    {
+      "id": "G2",
+      "title": "Technical skill lists",
+      "category": [
+        "mention"
+      ],
+      "topics": [
+        "mention",
+        "tool",
+        "technology"
+      ],
+      "content": "If you used the listed tool, connect it to one concrete task and artifact. Keep a list entry separate from demonstrated experience."
+    },
+    {
+      "id": "G3",
+      "title": "Learning versus use",
+      "category": [
+        "learning"
+      ],
+      "topics": [
+        "training",
+        "familiarity",
+        "course"
+      ],
+      "content": "Keep current learning under training. For future practice, finish a small exercise and record what you can reproduce before describing it."
+    },
+    {
+      "id": "G4",
+      "title": "Project contributions",
+      "category": [
+        "highlight"
+      ],
+      "topics": [
+        "project",
+        "team",
+        "contribution"
+      ],
+      "content": "Identify your own contribution to the cited project. Credit teammates for shared work and preserve qualifiers about your role."
+    },
+    {
+      "id": "G5",
+      "title": "Duration evidence",
+      "category": [
+        "duration"
+      ],
+      "topics": [
+        "years",
+        "experience",
+        "dates"
+      ],
+      "content": "If you can verify usage dates, state the periods during which you personally used the skill. Avoid double counting overlapping periods."
+    },
+    {
+      "id": "G6",
+      "title": "Credentials",
+      "category": [
+        "certification"
+      ],
+      "topics": [
+        "certificate",
+        "awarded",
+        "exam"
+      ],
+      "content": "Give the exact credential title and issuer only if earned. Label exam preparation separately and check expiry before claiming active status."
+    },
+    {
+      "id": "G7",
+      "title": "Academic status",
+      "category": [
+        "education"
+      ],
+      "topics": [
+        "degree",
+        "completed",
+        "ongoing"
+      ],
+      "content": "Confirm the degree title and completion status. Mark ongoing study explicitly and give an expected date only if known."
+    },
+    {
+      "id": "G8",
+      "title": "Proficiency level",
+      "category": [
+        "proficiency"
+      ],
+      "topics": [
+        "advanced",
+        "expertise"
+      ],
+      "content": "Clarify which tasks you can perform independently. Avoid proficiency labels you cannot substantiate with specific work."
+    },
+    {
+      "id": "G9",
+      "title": "Measured outcomes",
+      "category": [
+        "highlight"
+      ],
+      "topics": [
+        "quantified",
+        "impact",
+        "metrics"
+      ],
+      "content": "Include a numerical outcome only when you can identify its baseline, measurement method and your contribution. Retain the original unit."
+    },
+    {
+      "id": "G10",
+      "title": "Related experience",
+      "category": [
+        "absent"
+      ],
+      "topics": [
+        "transferable",
+        "skill",
+        "evidence"
+      ],
+      "content": "If you have relevant work, describe the actual tool and task. Keep related technologies distinct and avoid substituting a requested tool for one you used."
+    },
+    {
+      "id": "G11",
+      "title": "Joint requirements",
+      "category": [
+        "partial"
+      ],
+      "topics": [
+        "mandatory",
+        "compound"
+      ],
+      "content": "Review each required component separately. Add evidence for an unsupported component only if you can document your own use."
+    },
+    {
+      "id": "G12",
+      "title": "Alternative requirements",
+      "category": [
+        "alternative"
+      ],
+      "topics": [
+        "options",
+        "choice"
+      ],
+      "content": "Check whether one option already has support. Describe the option you actually used without implying experience with all alternatives."
+    },
+    {
+      "id": "G13",
+      "title": "Inconsistent claims",
+      "category": [
+        "conflict"
+      ],
+      "topics": [
+        "contradiction",
+        "denial"
+      ],
+      "content": "Review both statements in their original contexts. Resolve differences in timing, ownership or scope before proposing a factual edit."
+    },
+    {
+      "id": "G14",
+      "title": "Manual review",
+      "category": [
+        "review"
+      ],
+      "topics": [
+        "responsibility",
+        "soft",
+        "skill"
+      ],
+      "content": "Compare the requested behavior with an actual situation you can explain. Confirm who took each action before adding any example."
+    },
+    {
+      "id": "G15",
+      "title": "Future data practice",
+      "category": [
+        "absent",
+        "learning"
+      ],
+      "topics": [
+        "SQL",
+        "Python",
+        "Airflow",
+        "Kafka",
+        "Spark",
+        "analytics"
+      ],
+      "content": "As a future exercise, transform a public table and test for missing rows. Keep planned work separate from completed projects."
+    },
+    {
+      "id": "G16",
+      "title": "Future infrastructure practice",
+      "category": [
+        "absent",
+        "learning"
+      ],
+      "topics": [
+        "Docker",
+        "Kubernetes",
+        "AWS",
+        "cloud",
+        "deployment"
+      ],
+      "content": "For future practice, use a disposable local lab to document a deployment and rollback. Describe it as a lab only after completing it."
+    },
+    {
+      "id": "G17",
+      "title": "Future application practice",
+      "category": [
+        "absent",
+        "learning"
+      ],
+      "topics": [
+        "React",
+        "Java",
+        "backend",
+        "frontend",
+        "API"
+      ],
+      "content": "Consider building a small interface and checking input errors as a future exercise. Keep this plan separate from experience claims."
+    },
+    {
+      "id": "G18",
+      "title": "Future modeling practice",
+      "category": [
+        "absent",
+        "learning"
+      ],
+      "topics": [
+        "machine",
+        "learning",
+        "model",
+        "training"
+      ],
+      "content": "As a future exercise, compare a simple baseline and a model on a held-out sample. Report measurements only after running the experiment."
+    },
+    {
+      "id": "G19",
+      "title": "Explicit denials",
+      "category": [
+        "denied"
+      ],
+      "topics": [
+        "negative",
+        "no",
+        "experience"
+      ],
+      "content": "Preserve the stated limitation. If circumstances have changed, verify the dates and scope before updating the claim."
+    },
+    {
+      "id": "G20",
+      "title": "Minimum shortfall",
+      "category": [
+        "below"
+      ],
+      "topics": [
+        "qualification",
+        "minimum"
+      ],
+      "content": "Review the stated minimum and the documented qualification together. Keep an explicit shortfall visible and do not round up."
+    }
+  ]
+}

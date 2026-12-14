@@ -1,6 +1,18 @@
 # CareerLens status • 14 December 2026
 
-## Phase 5 completed
+## Phase 6 offline verified
+
+Optional recommendations support local rule-based guidance, provider-generated structured plans and labeled auto fallback. External generation requires separate authorization. See [architecture](RAG_ARCHITECTURE.md) and [verification report](PHASE_06_RAG_IMPLEMENTATION_REPORT.md).
+
+### Verified
+
+332 offline tests passed with two opt-in skips. Cached MiniLM guidance recall was 45/48 on development and 24/24 on holdout. Scripted plans exercised rejection and confirmation logic. No unsafe scripted acceptance was observed. Coverage checks flag the curated Kubernetes omission without changing alignment.
+
+### Pending and risks
+
+Live Groq recommendation verification and independent usefulness review are pending. Contact filtering and extraction coverage are heuristic. Confirm all claims manually. Keep consent per request and show source text, warnings and abstention alongside recommendations in Phase 7. No UI or API has been implemented.
+
+## Phase 5 completed (historical)
 
 Optional local hybrid scoring, qualification-aware bounds, weighted assessment coverage, evidence references and prioritized review items are available via `--matching-mode hybrid --scoring`. Semantic remains the default. See the [implementation report](PHASE_05_SCORING_AND_GAP_ANALYSIS_REPORT.md) and [dataset plan](DATASET_EVALUATION_PLAN.md).
 

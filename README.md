@@ -2,6 +2,35 @@
 
 CareerLens retrieves resume statements relevant to job requirements and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
 
+## Phase 6 recommendations
+
+Recommendations default to disabled. After setup run from the repository root with your local files. Hybrid matching and scoring are required.
+
+```powershell
+$files = @('--resume','data/sample_resumes/ai_ml.pdf','--job','data/sample_job_descriptions/sample_job.txt')
+python -m src.cli @files --matching-mode hybrid --scoring --recommendations rule-based
+python -m src.cli @files --matching-mode hybrid --scoring --recommendations auto --format json --output recommendations.json
+```
+
+Rule-based selects project-authored guidance locally. Auto without permission falls back to local guidance. Explicit rag abstains if the provider or permission is unavailable. A key alone never authorizes resume transmission. JSON contains private source data. Use a new file under outputs/ for private exports.
+
+**External generation** requires `--recommendations rag` or `auto` together with `--allow-external-resume-context`. This authorizes Groq to receive selected resume statements, evidence IDs, sections and quality, job terms, priority, relationship, qualification constraints, gap and extraction summaries, context ID and guidance. Inspect and de-identify inputs first. Filters cannot guarantee removal of every personal detail. Dynamic or auto job extraction separately sends eligible job lines. Configure GROQ_API_KEY using the masked setup below. GROQ_RAG_MODEL defaults to openai/gpt-oss-20b.
+
+```powershell
+# Only for input you have permission to share
+python -m src.cli @files --matching-mode hybrid --scoring --extraction-mode dynamic --recommendations rag --allow-external-resume-context
+```
+
+For an existing scored result, call `recommend(result, RagConfig("rule-based"))` from src.rag_service and src.rag_config respectively. Or pass `recommendations=RagConfig("rule-based")` to AnalysisConfig. Use `generator=` for a trusted injected provider. Review retrieved E and G references, scope warnings, validation, abstentions and confirmation requirements. Proposed bullets are verbatim existing claims. Scoring covers extracted requirements only.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+python -m src.evaluate_rag --dataset development --real-model
+python -m src.evaluate_rag --dataset holdout --real-model --review
+```
+
+These use cached MiniLM with controlled plans. Omit --real-model for offline zero-vector tests. The [RAG walkthrough](docs/RAG_ARCHITECTURE.md) and [Phase 6 report](docs/PHASE_06_RAG_IMPLEMENTATION_REPORT.md) describe the safety constraints and explicitly opt-in synthetic live commands.
+
 ## Phase 5 evidence alignment
 
 Scoring is local, optional and requires hybrid matching. Semantic mode and unscored hybrid mode remain available. Run from the project root after setup. Use your own local paths when the private sample files are absent.
@@ -127,7 +156,7 @@ Remove-Item Env:CAREERLENS_INTEGRATION
 
 ## Limits and roadmap
 
-The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources. Hybrid evidence assessment is heuristic. Larger independent evaluation, generated recommendations and user interfaces remain future work.
+The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources. Hybrid evidence assessment is heuristic. Larger independent evaluation and user interfaces remain future work.
 
 ## Phase 3.2 paced provider verification
 
@@ -173,7 +202,7 @@ Inspect statuses and jobs for latency, rejection reasons, missing groups, return
 - `dynamic` sends eligible job lines to Groq and fails explicitly on missing credentials, provider errors or entirely invalid output.
 - `auto` tries dynamic extraction and reports curated fallback and its reason. A valid empty list is a successful extraction. Partial rejection generates warnings.
 
-Use a de-identified job document you are permitted to send externally. Check the job path before enabling either external mode. Resume text and embeddings stay local. Line filtering cannot identify every personal detail. The CLI and exported JSON can contain private data.
+Use a de-identified job document you are permitted to send externally. Check the job path before enabling either external mode. Job extraction keeps resume text and embeddings local. External recommendations have a separate consent boundary described above. Line filtering cannot identify every personal detail. The CLI and exported JSON can contain private data.
 
 Create a key in the [Groq console](https://console.groq.com/keys). Supply GROQ_API_KEY through a secret manager or a masked PowerShell prompt. The app reads process variables directly and does not load .env files. GROQ_MODEL is optional and must support [strict structured output](https://console.groq.com/docs/structured-outputs).
 

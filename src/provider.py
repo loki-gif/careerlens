@@ -94,6 +94,9 @@ class Groq:
         self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
     def extract(self, lines):
+        return self._complete(lines, PROMPT, SCHEMA, "job", 20)
+
+    def _complete(self, lines, prompt, schema, name, timeout):
         self.events = []
         self.usage = {}
         key = os.getenv("GROQ_API_KEY", "").strip()
@@ -101,10 +104,10 @@ class Groq:
             raise ExtractionError("Groq API key missing")
         body = json.dumps({
             "model": self.model,
-            "messages": [{"role": "system", "content": PROMPT},
+            "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": json.dumps(lines)}],
             "response_format": {"type": "json_schema", "json_schema": {
-                "name": "job", "strict": True, "schema": SCHEMA}},
+                "name": name, "strict": True, "schema": schema}},
         })
         started = time.monotonic()
         waited = 0
@@ -114,7 +117,7 @@ class Groq:
             event = {}
             self.events.append(event)
             sent = time.monotonic()
-            conn = http.client.HTTPSConnection("api.groq.com", timeout=20)
+            conn = http.client.HTTPSConnection("api.groq.com", timeout=timeout)
             try:
                 conn.request("POST", "/openai/v1/chat/completions", body,
                              {"Authorization": f"Bearer {key}", "Content-Type": "application/json"})

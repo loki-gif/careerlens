@@ -2,8 +2,10 @@
 from dataclasses import dataclass
 
 if __package__:
+    from .rag_config import RagConfig
     from .scoring_config import ScoringPolicy
 else:
+    from rag_config import RagConfig
     from scoring_config import ScoringPolicy
 
 MATCHING_MODES = ("semantic", "hybrid")
@@ -31,7 +33,11 @@ class AnalysisConfig:
     scoring: bool = False
     scoring_policy: ScoringPolicy = ScoringPolicy()
 
+    recommendations: RagConfig = RagConfig()
+
     def __post_init__(self):
+        if not isinstance(self.recommendations, RagConfig) or (self.recommendations.mode != "disabled" and not self.scoring):
+            raise ValueError("Recommendations require scoring.")
         if type(self.scoring) is not bool or not isinstance(self.scoring_policy, ScoringPolicy):
             raise ValueError("Expected boolean scoring and a ScoringPolicy.")
         if self.scoring and self.matching_mode != "hybrid":
