@@ -1,6 +1,16 @@
-# CareerLens status • 14 December 2026
+# CareerLens status | 15 December 2026
 
-## Phase 6.1 offline verified
+## Phase 7.1 verified locally
+
+[Backend report](PHASE_07_1_BACKEND_IMPLEMENTATION_REPORT.md) | [API contract](API_CONTRACT.md) | [Architecture](BACKEND_ARCHITECTURE.md)
+
+Completed the Phase 6.1 [live checkpoint review](PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) at fde9105. Delivery reached 36/40 overall and 14/16 on development. Preserve the four original outputs/phase61 artifact sets. Development remains below target.
+
+The local single-worker API passed the synthetic Uvicorn workflow including export and deletion. 412 offline tests passed with 3 skips and both cached integrations passed separately. Controlled benchmarks matched baseline. No new external requests validated the HTTP provider path. Keep external processing opt-in. Risks include cold start, untrusted parsers, temporary memory limits, local access without authentication and imperfect redaction.
+
+Next implement Phase 7.2 React against docs/openapi.json. Show coverage, bounds, original sources, abstentions and preview confirmation. Phase 7.3 should verify the integrated browser workflow, expiry and concurrent requests.
+
+## Phase 6.1 offline verification (historical)
 
 [Stabilization report](PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) and [eligibility matrix](PHASE_06_1_ELIGIBILITY.md). Archived plan-v1 live results delivered 15/26 expected recommendations across 33 cases. All 11 excess abstentions required a non-null factual field where highlighting was disallowed. The original values are unknown. Plan-v2 removes free-text generation and separates guidance validation from optional evidence selection.
 

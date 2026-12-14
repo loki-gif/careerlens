@@ -13,6 +13,10 @@ credentials*
 secrets*
 data/
 resumes/
+uploads/
+exports/
+resume*.txt
+job_description*.txt
 *.pdf
 *.docx
 analysis*.json

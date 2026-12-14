@@ -1,0 +1,24 @@
+import os
+
+from pydantic import BaseModel, ConfigDict, PositiveInt
+
+APP_VERSION = "0.7.1"
+ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+HOSTS = ("localhost", "127.0.0.1", "[::1]")
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    file_bytes: PositiveInt = 5 * 1024**2
+    resume_chars: PositiveInt = 60000
+    job_chars: PositiveInt = 20000
+    expanded_bytes: PositiveInt = 20 * 1024**2
+    ttl_seconds: PositiveInt = 900
+    records: PositiveInt = 20
+    store_bytes: PositiveInt = 32 * 1024**2
+    concurrency: PositiveInt = 2
+
+    @classmethod
+    def configured(cls):
+        return cls(**{k: os.environ["CAREERLENS_" + k.upper()] for k in cls.model_fields
+                      if "CAREERLENS_" + k.upper() in os.environ})

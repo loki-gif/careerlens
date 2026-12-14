@@ -2,9 +2,34 @@
 
 CareerLens retrieves resume statements relevant to job requirements and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
 
+## Phase 7.1 local API
+
+Use a trusted single-user Windows computer and one process. From the repository root with the existing virtual environment and cached all-MiniLM-L6-v2 weights, run the following in PowerShell.
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install -q --disable-pip-version-check -r requirements-api.txt
+$env:HF_HUB_OFFLINE='1'
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+For a fresh checkout create the environment with python -m venv .venv and provision model weights before enabling offline mode. Open [Swagger](http://127.0.0.1:8000/docs) or follow the [synthetic PowerShell walkthrough](docs/API_CONTRACT.md). The default path is local. External extraction and external recommendation generation require separate approvals. Never expose this unauthenticated prototype publicly. Analyses expire after 15 minutes by default and disappear on restart. See [architecture](docs/BACKEND_ARCHITECTURE.md), [schema](docs/openapi.json) and [verification](docs/PHASE_07_1_BACKEND_IMPLEMENTATION_REPORT.md).
+
+For tests install requirements-dev.txt in the activated environment. Stop the server before the smoke command, which starts its own instance.
+
+```powershell
+python -m pip install -r requirements-dev.txt
+$env:CAREERLENS_LIVE='0'
+$env:CAREERLENS_INTEGRATION='0'
+python -m pytest -q
+$env:CAREERLENS_INTEGRATION='1'
+python -m pytest -q -m integration
+python -m backend.smoke
+```
+
 ## Phase 6.1 recommendation validation
 
-Plan-v2 uses a source ID for eligible highlights. CareerLens renders the original statement locally. Conditional recommendations omit the factual field. Inspect `decisions` for the distinction between rejected plans, independently retained guidance, validated plans and transport failures. Review the [stabilization report](docs/PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) and [scenario matrix](docs/PHASE_06_1_ELIGIBILITY.md). Historical Groq results belong to plan-v1. Plan-v2 has controlled verification only.
+Plan-v2 uses a source ID for eligible highlights. CareerLens renders the original statement locally. Conditional recommendations omit the factual field. Inspect `decisions` for the distinction between rejected plans, independently retained guidance, validated plans and transport failures. Review the [stabilization report](docs/PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) and [scenario matrix](docs/PHASE_06_1_ELIGIBILITY.md). The verified plan-v2 live checkpoints delivered 36/40 expected recommendations across three synthetic splits. Development delivery was 14/16, below the 90% target.
 
 ```powershell
 $env:HF_HUB_OFFLINE='1'
