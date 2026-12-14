@@ -1,5 +1,11 @@
 # CareerLens
 
+## Phase 7.2 browser workspace
+
+Use the [React quickstart](frontend/README.md) to start both local servers. Open http://127.0.0.1:5173 and select a resume plus either a pasted job description or a job file. The local defaults need no provider key. Review alignment alongside coverage, bounds, gaps and the original evidence. Generate recommendations separately. External processing requires explicit consent.
+
+This single-user prototype retains temporary records in memory. Export before expiry and keep downloads private. See [frontend architecture](docs/FRONTEND_ARCHITECTURE.md), [design system](docs/DESIGN_SYSTEM.md) and [Phase 7.2 verification](docs/PHASE_07_2_FRONTEND_IMPLEMENTATION_REPORT.md).
+
 CareerLens retrieves resume statements relevant to job requirements and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
 
 ## Phase 7.1 local API

@@ -1,0 +1,251 @@
+import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  FileText,
+  BriefcaseBusiness,
+  CloudUpload,
+  ShieldCheck,
+  SlidersHorizontal,
+  Trash2,
+  FileCheck2,
+} from "lucide-react";
+import { api, type Input, type S, type Report } from "./api";
+import { Waiting, useTask, Message, Check } from "./ui";
+export function invalid(file: File, c: S["Configuration"]) {
+  if (!c.supported_formats.some((x) => file.name.toLowerCase().endsWith(x)))
+    return "Choose a PDF, DOCX or TXT file.";
+  if (!file.size) return "This file is empty.";
+  if (file.size > c.max_file_bytes)
+    return "This file exceeds the upload limit.";
+}
+function Upload({
+  name,
+  c,
+  file,
+  set,
+}: {
+  name: string;
+  c: S["Configuration"];
+  file?: File;
+  set: (f?: File) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [over, hover] = useState(false);
+  return (
+    <div
+      className={"drop " + (over ? "over" : "")}
+      onDragOver={(e) => {
+        e.preventDefault();
+        hover(true);
+      }}
+      onDragLeave={() => hover(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        hover(false);
+        set(e.dataTransfer.files[0]);
+      }}
+    >
+      <input
+        hidden
+        aria-label={name}
+        type="file"
+        ref={ref}
+        accept={c.supported_formats.join(",")}
+        onChange={(e) => {
+          if (e.target.files?.length) set(e.target.files[0]);
+          e.target.value = "";
+        }}
+      />
+      <div className="cloud">{file ? <FileCheck2 /> : <CloudUpload />}</div>
+      <strong>{file ? file.name : "Drop your " + name + " here"}</strong>
+      <small>
+        {file
+          ? file.size.toLocaleString() + " bytes"
+          : "PDF, DOCX or TXT · Up to " + c.max_file_bytes / 1048576 + " MB"}
+      </small>
+      {file && invalid(file, c) && <span role="alert">{invalid(file, c)}</span>}
+      <div className="flex gap-2 mt-3">
+        <button onClick={() => ref.current?.click()}>
+          {file ? "Replace" : "Browse files"}
+        </button>
+        {file && (
+          <button aria-label={"Remove " + name} onClick={() => set()}>
+            <Trash2 />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+export default function New({
+  c,
+  done,
+}: {
+  c: S["Configuration"];
+  done: (r: Report, name: string) => void;
+}) {
+  const [resume, set] = useState<File>(),
+    [job, file] = useState<File>(),
+    [text, edit] = useState(""),
+    [paste, toggle] = useState(true);
+  const [mode, select] = useState<Input["mode"]>("curated"),
+    [allow, approve] = useState(false);
+  const t = useTask(),
+    count = Array.from(text).length;
+  const ok =
+    resume &&
+    !invalid(resume, c) &&
+    (paste
+      ? text.trim() && count <= c.max_job_chars
+      : job && !invalid(job, c)) &&
+    (mode !== "dynamic" || allow);
+  if (t.busy)
+    return (
+      <Waiting
+        external={allow}
+        cancel={() => {
+          approve(false);
+          t.cancel();
+        }}
+      />
+    );
+  return (
+    <>
+      <header className="hero">
+        <div>
+          <div className="eyebrow">Workspace</div>
+          <h1>New analysis</h1>
+          <p>
+            Compare your resume with a job description to see where your
+            experience aligns.
+          </p>
+        </div>
+        <img src="/review.svg" alt="" />
+      </header>
+      <div className="grid md:grid-cols-2 gap-5">
+        <section className="panel">
+          <h2>
+            <FileText />
+            Resume
+          </h2>
+          <Upload name="resume" c={c} file={resume} set={set} />
+        </section>
+        <section className="panel">
+          <h2>
+            <BriefcaseBusiness />
+            Job description
+          </h2>
+          <div className="switch">
+            {["Paste text", "Upload file"].map((v, i) => (
+              <button
+                key={v}
+                aria-pressed={paste === !i}
+                onClick={() => {
+                  toggle(!i);
+                  approve(false);
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          {paste ? (
+            <div className="writing">
+              <textarea
+                aria-label="Job description"
+                aria-invalid={count > c.max_job_chars}
+                placeholder="Paste the full job description here…"
+                value={text}
+                onChange={(e) => {
+                  edit(e.target.value);
+                  approve(false);
+                }}
+              />
+              <small role={count > c.max_job_chars ? "alert" : undefined}>
+                {count.toLocaleString()} / {c.max_job_chars.toLocaleString()}{" "}
+                characters
+              </small>
+            </div>
+          ) : (
+            <Upload
+              name="job description"
+              c={c}
+              file={job}
+              set={(f) => {
+                file(f);
+                approve(false);
+              }}
+            />
+          )}
+        </section>
+      </div>
+      <section className="panel mt-5">
+        <div className="row">
+          <div>
+            <h2>
+              <SlidersHorizontal />
+              Requirement extraction
+            </h2>
+            <p>
+              {mode === "curated"
+                ? "Uses a limited skill vocabulary on this device."
+                : mode === "dynamic"
+                  ? "Send eligible job text to Groq to find additional requirements."
+                  : "Uses local extraction unless external processing is authorized. Falls back locally on provider failure."}
+            </p>
+          </div>
+          <select
+            aria-label="Extraction mode"
+            value={mode}
+            onChange={(e) => {
+              select(e.target.value as Input["mode"]);
+              approve(false);
+            }}
+          >
+            <option value="curated">Local · Curated</option>
+            <option
+              value="dynamic"
+              disabled={!c.external_extraction_configured}
+            >
+              Dynamic · Groq
+            </option>
+            <option value="auto">Auto</option>
+          </select>
+        </div>
+        {mode !== "curated" && c.external_extraction_configured && (
+          <Check value={allow} set={approve}>
+            I reviewed the job description for personal details and authorize
+            sending eligible job text to Groq.
+          </Check>
+        )}
+      </section>
+      <Message error={t.error} />
+      <div className="row mt-6">
+        <span className="flex items-center gap-2 text-sm">
+          <ShieldCheck />
+          {allow
+            ? "Only job text authorized for Groq"
+            : "Your documents stay on this device"}
+        </span>
+        <button
+          className="primary"
+          disabled={!ok}
+          onClick={() => {
+            if (ok && resume)
+              t.run(
+                (s) =>
+                  api.create(
+                    { resume, job: paste ? text : job!, mode, allow },
+                    s,
+                  ),
+                (r) => done(r, resume.name),
+                () => approve(false),
+              );
+          }}
+        >
+          Analyze resume <ArrowRight />
+        </button>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,154 @@
+import { QueryClient } from "@tanstack/react-query";
+import type { components } from "./schema";
+export type S = components["schemas"];
+export type Report = S["Analysis"];
+export const client = new QueryClient({
+  defaultOptions: {
+    queries: { retry: false, gcTime: 0, refetchOnWindowFocus: false },
+    mutations: { retry: false, gcTime: 0 },
+  },
+});
+const base = new URL(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000");
+if (
+  !["localhost", "127.0.0.1"].includes(base.hostname) ||
+  base.protocol !== "http:"
+)
+  throw Error("Use a local API address.");
+export class Problem extends Error {
+  constructor(
+    message: string,
+    public code = "NETWORK",
+  ) {
+    super(message);
+  }
+}
+const root = "/api/v1",
+  encode = encodeURIComponent;
+export const path = (id: string) => root + "/analyses/" + encode(id);
+async function request<T>(
+  url: string,
+  signal?: AbortSignal,
+  init: RequestInit = {},
+  blob = false,
+): Promise<T> {
+  const timeout = AbortSignal.timeout(
+    Number(import.meta.env.VITE_DEADLINE_MS) || 240000,
+  );
+  try {
+    const response = await fetch(base.origin + url, {
+      ...init,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (response.status === 204) return undefined as T;
+    const invalid = new Problem(
+      "Unexpected API response. Check the local backend version.",
+      "INVALID",
+    );
+    if (!response.headers.get("Content-Type")?.includes("application/json"))
+      throw invalid;
+    if (blob && response.ok) return (await response.blob()) as T;
+    const data = await response.json().catch(() => null);
+    if (!data || typeof data !== "object") throw invalid;
+    if (!response.ok) {
+      const e: S["ErrorDetail"] = data.error;
+      if (typeof e?.message !== "string" || !e.code) throw invalid;
+      throw new Problem(
+        e.message + " · " + e.code + " · Request " + e.request_id,
+        e.code,
+      );
+    }
+    if (data.api_version !== "v1") throw invalid;
+    if (url === "/health" && data.status !== "ok") throw invalid;
+    if (
+      url === root + "/configuration" &&
+      (!Array.isArray(data.supported_formats) ||
+        !Number.isFinite(data.max_job_chars))
+    )
+      throw invalid;
+    if (url.startsWith(root + "/analyses")) {
+      if (typeof data.analysis_id !== "string" || !data.analysis_id)
+        throw invalid;
+      if (
+        url !== root + "/analyses" &&
+        url.split("/")[4] !== encode(data.analysis_id)
+      )
+        throw invalid;
+      if (url.endsWith("/preview")) {
+        if (!Array.isArray(data.contexts) || !data.preview_token) throw invalid;
+      } else if (url.endsWith("/recommendations")) {
+        if (
+          !Array.isArray(data.recommendations) ||
+          !Array.isArray(data.decisions)
+        )
+          throw invalid;
+      } else if (
+        !url.includes("/evidence/") &&
+        (!data.metadata ||
+          !data.alignment ||
+          !Array.isArray(data.results) ||
+          !Array.isArray(data.evidence))
+      )
+        throw invalid;
+    }
+    return data;
+  } catch (e) {
+    if (e instanceof Problem) throw e;
+    throw new Problem(
+      timeout.aborted
+        ? "Request timed out. Processing may continue. Check before resubmitting."
+        : "Cannot reach CareerLens. Check the local server on " +
+            base.origin +
+            ".",
+    );
+  }
+}
+const post = (body?: S["Generate"]) =>
+  body
+    ? {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    : { method: "POST" };
+export type Input = {
+  resume: File;
+  job: string | File;
+  mode: "dynamic" | "curated" | "auto";
+  allow: boolean;
+};
+export const api = {
+  health: (s?: AbortSignal) => request<S["Health"]>("/health", s),
+  config: (s?: AbortSignal) =>
+    request<S["Configuration"]>(root + "/configuration", s),
+  create: ({ resume, job, mode, allow }: Input, s: AbortSignal) => {
+    const body = new FormData();
+    body.set("resume", resume);
+    body.set(typeof job === "string" ? "job_text" : "job_file", job);
+    body.set("extraction_mode", mode);
+    body.set("allow_external_job", String(allow));
+    return request<Report>(root + "/analyses", s, { method: "POST", body });
+  },
+  get: (id: string, s?: AbortSignal) => request<Report>(path(id), s),
+  remove: (id: string, s?: AbortSignal) =>
+    request<void>(path(id), s, { method: "DELETE" }),
+  preview: (id: string, s?: AbortSignal) =>
+    request<S["Preview"]>(path(id) + "/recommendations/preview", s, post()),
+  generate: (id: string, body: S["Generate"], s?: AbortSignal) =>
+    request<S["Recommendations"]>(path(id) + "/recommendations", s, post(body)),
+  evidence: (id: string, key: string, s?: AbortSignal) =>
+    request<S["EvidenceView"]>(path(id) + "/evidence/" + encode(key), s),
+  guidance: (key: string, s?: AbortSignal) =>
+    request<S["Guidance"]>(root + "/guidance/" + encode(key), s),
+  download: async (id: string, s?: AbortSignal) => {
+    const file = await request<Blob>(path(id) + "/export", s, {}, true);
+    if (s?.aborted) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = "analysis-" + id.replace(/[^\w-]/g, "") + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+};

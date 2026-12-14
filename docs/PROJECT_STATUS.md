@@ -1,5 +1,13 @@
 # CareerLens status | 15 December 2026
 
+## Phase 7.2 verified locally
+
+[Frontend setup](../frontend/README.md) | [Implementation report](PHASE_07_2_FRONTEND_IMPLEMENTATION_REPORT.md) | [Architecture](FRONTEND_ARCHITECTURE.md) | [Design system](DESIGN_SYSTEM.md)
+
+Completed the React workspace, generated contract, report views, citation dialogs, separate external permissions, export and deletion. Strict TypeScript, ESLint, production build and 31 frontend tests passed. Python verification passed 412 offline and two separate cached integrations. Real Edge and FastAPI smoke tests used synthetic TXT inputs, local MiniLM, rule-based advice and a local preview. No external recommendation was submitted.
+
+Phase 7.3 should verify expiry during requests, concurrent and interrupted flows, browser PDF and DOCX pairs, keyboard and screen reader behavior across browsers, and provider behavior over HTTP with explicit authorization and synthetic inputs. Keep the provider disabled for ordinary tests. Temporary storage, browser history IDs, heuristic redaction and absence of authentication remain local-use limitations.
+
 ## Phase 7.1 verified locally
 
 [Backend report](PHASE_07_1_BACKEND_IMPLEMENTATION_REPORT.md) | [API contract](API_CONTRACT.md) | [Architecture](BACKEND_ARCHITECTURE.md)
@@ -8,7 +16,7 @@ Completed the Phase 6.1 [live checkpoint review](PHASE_06_1_LIVE_RAG_STABILIZATI
 
 The local single-worker API passed the synthetic Uvicorn workflow including export and deletion. 412 offline tests passed with 3 skips and both cached integrations passed separately. Controlled benchmarks matched baseline. No new external requests validated the HTTP provider path. Keep external processing opt-in. Risks include cold start, untrusted parsers, temporary memory limits, local access without authentication and imperfect redaction.
 
-Next implement Phase 7.2 React against docs/openapi.json. Show coverage, bounds, original sources, abstentions and preview confirmation. Phase 7.3 should verify the integrated browser workflow, expiry and concurrent requests.
+The Phase 7.2 client uses docs/openapi.json. Preserve the snapshot and regenerate the TypeScript types after any reviewed API change.
 
 ## Phase 6.1 offline verification (historical)
 
