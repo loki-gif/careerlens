@@ -2,6 +2,20 @@
 
 CareerLens retrieves resume statements relevant to job requirements and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
 
+## Phase 6.1 recommendation validation
+
+Plan-v2 uses a source ID for eligible highlights. CareerLens renders the original statement locally. Conditional recommendations omit the factual field. Inspect `decisions` for the distinction between rejected plans, independently retained guidance, validated plans and transport failures. Review the [stabilization report](docs/PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) and [scenario matrix](docs/PHASE_06_1_ELIGIBILITY.md). Historical Groq results belong to plan-v1. Plan-v2 has controlled verification only.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+python -m src.evaluate_rag --dataset development --real-model --eligible-only
+python -m src.evaluate_rag --dataset holdout --real-model --eligible-only
+python -m src.evaluate_rag --dataset new_holdout --real-model --checkpoint outputs/phase61/local-new.json
+python -m src.evaluate_rag --dataset new_holdout --real-model --checkpoint outputs/phase61/local-new.json --report-only --summary-output outputs/phase61/local-summary.json --review-output outputs/phase61/local-review.json
+```
+
+Use fresh output paths. Old holdout is regression data. Remove --eligible-only for the full controlled adversarial suite. Live benchmarks require --live, --real-model, CAREERLENS_LIVE=1 and GROQ_API_KEY. Report-only replay makes no requests. New defaults use outputs/phase61/ for live checkpoints. Archived plan-v1 files are incompatible by design.
+
 ## Phase 6 recommendations
 
 Recommendations default to disabled. After setup run from the repository root with your local files. Hybrid matching and scoring are required.

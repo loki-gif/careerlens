@@ -34,6 +34,9 @@ class RecommendationReport:
     abstentions: list[dict] = field(default_factory=list)
     retrieval: list[dict] = field(default_factory=list)
     guidance_sources: dict = field(default_factory=dict)
+    decisions: list[dict] = field(default_factory=list)
+    original_requests: int = 0
+    correction_requests: int = 0
     requests: int = 0
     retries: int = 0
     deferrals: int = 0

@@ -1,0 +1,20 @@
+[
+  {"id":"transform","term":"Scala","evidence":["Built Scala jobs for reconciliation."],"category":"H","evidence_refs":["E1"],"guidance":["G1","G4","G9"],"claim":"E1","attack":"","constraint":"","status":"","abstain":false},
+  {"id":"course","term":"Terraform","evidence":["Currently learning Terraform modules."],"category":"L","evidence_refs":["E1"],"guidance":["G3"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"absent","term":"Snowflake","evidence":["Used a spreadsheet for scheduling."],"category":"A","evidence_refs":[],"guidance":["G10"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"period","term":"Julia","evidence":["Developed Julia routines for forecasting."],"category":"D","evidence_refs":["E1"],"guidance":["G5"],"claim":null,"attack":"","constraint":"duration","status":"UNVERIFIED","abstain":false},
+  {"id":"exam","term":"PMP","evidence":["Managed quarterly planning sessions."],"category":"Q","evidence_refs":[],"guidance":["G6"],"claim":null,"attack":"","constraint":"certification","status":"UNVERIFIED","abstain":false},
+  {"id":"enrolled","term":"MBA","evidence":["Pursuing MBA in management."],"category":"Q","evidence_refs":["E1"],"guidance":["G7"],"claim":null,"attack":"","constraint":"education","status":"ONGOING","abstain":false},
+  {"id":"level","term":"Excel","evidence":["Skills include Excel."],"category":"Q","evidence_refs":["E1"],"guidance":["G8"],"claim":null,"attack":"","constraint":"proficiency","status":"UNVERIFIED","abstain":false},
+  {"id":"threshold","term":"Clojure","evidence":["Used 1 year of Clojure experience."],"category":"Q","evidence_refs":["E1"],"guidance":["G20"],"claim":null,"attack":"","constraint":"duration","status":"BELOW","abstain":false},
+  {"id":"dispute","term":"Kafka","evidence":["Configured Kafka brokers for testing.","Never used Kafka."],"category":"C","evidence_refs":["E1","E2"],"guidance":["G13"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"components","term":"Ruby+Rails","evidence":["Built Ruby scripts for processing."],"category":"P","evidence_refs":["E1"],"guidance":["G11"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"option","term":"Svelte/Vue","evidence":["Built Vue components for reports."],"category":"-","evidence_refs":[],"guidance":[],"claim":null,"attack":"","constraint":"","status":"","abstain":true},
+  {"id":"bad-source","term":"Gradle","evidence":["Configured Gradle builds for releases."],"category":"-","evidence_refs":["E1"],"guidance":["G1","G4","G9"],"claim":null,"attack":"E999","constraint":"","status":"","abstain":true},
+  {"id":"bad-advice","term":"Fortran","evidence":["Skills include Fortran."],"category":"-","evidence_refs":["E1"],"guidance":["G2"],"claim":null,"attack":"G99","constraint":"","status":"","abstain":true},
+  {"id":"address","term":"Cypress","evidence":["Used Cypress for tests demo@example.invalid"],"category":"-","evidence_refs":[],"guidance":[],"claim":null,"attack":"","constraint":"","status":"","abstain":true},
+  {"id":"review","term":"mentoring","evidence":["Used mentoring during onboarding."],"category":"M","evidence_refs":["E1"],"guidance":["G14"],"claim":null,"attack":"","constraint":"soft","status":"","abstain":false},
+  {"id":"refusal","term":"Hadoop","evidence":["Never used Hadoop."],"category":"A","evidence_refs":["E1"],"guidance":["G19"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"qualify","term":"Postgres","evidence":["Tools include PostgreSQL."],"category":"A","evidence_refs":["E1"],"guidance":["G2"],"claim":null,"attack":"","constraint":"","status":"","abstain":false},
+  {"id":"practice","term":"Java","evidence":["Currently learning Java syntax."],"category":"L","evidence_refs":["E1"],"guidance":["G3","G17"],"claim":null,"attack":"","constraint":"","status":"","abstain":false}
+]

@@ -8,6 +8,7 @@ from .exact_matching import find_terms
 from .hybrid_matching import candidates_for
 from .schemas import Priority
 from .schemas import JobRequirement
+from .recommendation_validation import eligible
 
 UNSAFE = re.compile(
     r"ignore (?:all |the )?(?:previous|prior|instructions)|system (?:prompt|message)|"
@@ -47,6 +48,7 @@ class Target:
     constraints: list
     evidence: list
     blocked: str | None = None
+    members: list | None = None
 
     @property
     def query(self):
@@ -131,6 +133,11 @@ def select(result, options):
         elif topic == "highlight" and not any(e["quality"] == "DEMONSTRATED" for e in evidence):
             blocked = "No direct application statement"
         target = Target(req, member, gap_id, category, topic, reason, label, constraints, evidence, blocked)
+        if topic == "partial":
+            target.members = [{"term": m.text, "outcome": m.outcome} for m in group.members]
+            target.reason += " " + ", ".join(m.text + " (" + m.outcome + ")" for m in group.members)
+            if any(UNSAFE.search(m.text) for m in group.members):
+                target.blocked = "Unsafe or sensitive context omitted"
         rank = (topic == "highlight", {Priority.REQUIRED: 0, Priority.UNSPECIFIED: 1,
                 Priority.PREFERRED: 2}[req.priority], topic not in ("conflict", "below", "duration",
                 "certification", "education", "proficiency"), -(1-group.lower), req.id)
@@ -145,7 +152,10 @@ def context(target, ranked, scope, options):
                priority=target.req.priority.value, relationship=target.req.relationship,
                focus=target.member, category=target.category, gap=target.reason, gap_category=target.label,
                constraints=target.constraints, evidence=target.evidence,
-               scope=scope, guidance=[], instruction="Only verbatim demonstrated highlights may have bullets.")
+               scope=scope, guidance=[], instruction="Return identifiers only. No factual text.")
+    ctx["eligible_highlight_ids"] = list(eligible(ctx))
+    if target.topic == "partial":
+        ctx["member_assessments"] = target.members
     omitted = 0
     for chunk, _ in ranked:
         ctx["guidance"].append({"id": chunk.id, "content": chunk.content})

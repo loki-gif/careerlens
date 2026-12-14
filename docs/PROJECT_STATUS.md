@@ -1,6 +1,12 @@
 # CareerLens status • 14 December 2026
 
-## Phase 6 offline verified
+## Phase 6.1 offline verified
+
+[Stabilization report](PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) and [eligibility matrix](PHASE_06_1_ELIGIBILITY.md). Archived plan-v1 live results delivered 15/26 expected recommendations across 33 cases. All 11 excess abstentions required a non-null factual field where highlighting was disallowed. The original values are unknown. Plan-v2 removes free-text generation and separates guidance validation from optional evidence selection.
+
+377 offline tests and the separate MiniLM regression passed. Cached retrieval plus controlled generation delivered 16/16 development, 10/10 historical regression and 14/14 new holdout recommendations, with all expected abstentions preserved. No external calls in this verification. Report-only export was byte-identical. Live plan-v2 accuracy, cost and latency are pending. Run smoke before the live benchmarks and keep Stage 7 external generation gated. Preserve outputs/phase6_baseline and original checkpoint files.
+
+## Phase 6 offline verified (historical)
 
 Optional recommendations support local rule-based guidance, provider-generated structured plans and labeled auto fallback. External generation requires separate authorization. See [architecture](RAG_ARCHITECTURE.md) and [verification report](PHASE_06_RAG_IMPLEMENTATION_REPORT.md).
 

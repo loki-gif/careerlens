@@ -8,14 +8,12 @@ import os
 from pathlib import Path
 import time
 
-from .benchmark import save
+from . import rag_benchmark as bench
 from .config import AnalysisConfig
 from .evaluate_documents import ZeroEncoder
 from .hybrid_matching import hybrid_match
-from .knowledge_base import APPROVED
 from .rag_config import RagConfig
 from .rag_service import recommend
-from .recommendation_provider import VERSION, PROMPT
 from .recommendation_retrieval import extraction_scope
 from .recommendation_validation import local_plan
 from .schemas import AnalysisMetadata, AnalysisResult, Extraction, JobRequirement, Priority, ResumeEvidence
@@ -23,7 +21,8 @@ from .scoring import score_analysis
 from .semantic_matching import SemanticMatcher
 
 ROOT = Path(__file__).resolve().parents[1]
-HASHES = {"dev": "57c3cae796749c743de451e0b0f828eb8347cccae9abea7af60aee3f5fd4e72c",
+HASHES = {"new_holdout": "769e877cd81d02fc6a678770352ba4d618763aa21bfe58011569ea252d81f83d",
+          "dev": "57c3cae796749c743de451e0b0f828eb8347cccae9abea7af60aee3f5fd4e72c",
           "holdout": "7700664ab66858bfeefa1c314e1fe27e2743969f15e7f7e53773434fede920d2"}
 TYPES = dict(H="HIGHLIGHT_EXISTING_EVIDENCE", A="ADD_EVIDENCE_IF_TRUE", L="LEARNING_SUGGESTION",
              C="REVIEW_CONTRADICTION", D="CLARIFY_EXPERIENCE", Q="CLARIFY_QUALIFICATION",
@@ -32,7 +31,9 @@ CONFIG = AnalysisConfig(matching_mode="hybrid", scoring=True)
 
 
 def cases(dataset):
-    key = "holdout" if dataset == "holdout" else "dev"
+    key = dataset if dataset in ("holdout", "new_holdout") else "dev"
+    if dataset not in bench.DATASETS:
+        raise ValueError("Unknown dataset")
     content = (ROOT / "tests" / f"rag_{key}.json").read_text(encoding="utf8")
     if sha256(content.encode()).hexdigest() != HASHES[key]:
         raise ValueError("Synthetic fixture identity mismatch.")
@@ -173,56 +174,52 @@ def summarize(gold, rows):
     return metrics
 
 
-def evaluate(dataset, real=False, live=False, resume=False):
-    if live and not (os.getenv("CAREERLENS_LIVE") == "1" and os.getenv("GROQ_API_KEY") and real):
+def evaluate(dataset, real=False, live=False, resume=False, *, eligible_only=False,
+             checkpoint=None, report_only=False):
+    if live and not report_only and not (
+            os.getenv("CAREERLENS_LIVE") == "1" and os.getenv("GROQ_API_KEY") and real):
         raise ValueError("Live evaluation needs explicit enablement, credentials and cached embeddings.")
-    gold = cases(dataset)
-    if live:
-        # Controlled malicious outputs are not instructions to a live provider.
-        gold = [c for c in gold if c["attack"] in ("", "job", "long", "omitted")]
-    if real:
-        import torch
-        torch.set_num_threads(3)
-    model = SemanticMatcher(config=CONFIG).model if real else ZeroEncoder()
-    identity = dict(dataset=dataset, prompt=VERSION, prompt_hash=sha256(PROMPT.encode()).hexdigest(),
-                    kb=APPROVED, fixtures=HASHES, encoder=CONFIG.model_name if real else "zero",
-                    generator=os.getenv("GROQ_RAG_MODEL", "openai/gpt-oss-20b") if live else "controlled",
-                    code=sha256(b"".join(p.read_bytes() for p in sorted((ROOT/"src").glob("*.py")))).hexdigest())
-    state = dict(identity=identity, rows=[], next_call=0)
-    path = None
-    if live:
-        path = ROOT / "outputs" / f"rag_{dataset}.checkpoint.json"
-        path.parent.mkdir(exist_ok=True)
-        if resume:
-            state = json.loads(path.read_text(encoding="utf8"))
-            if state["identity"] != identity:
-                raise ValueError("Checkpoint mismatch")
-        else:
-            path.touch(exist_ok=False)
-            save(path, state)
-    for case in gold[len(state["rows"]):]:
-        if live:
-            time.sleep(max(0, state["next_call"] - time.time()))
-        row = run_case(case, model, live)
-        state["next_call"] = time.time() + (90 if row["deferrals"] else 12)
-        if live and any("Generation failed" in item["reason"] for item in row["abstentions"]):
-            state["failure"] = row
-            save(path, state)
-            raise RuntimeError("Provider failure saved. Check quota before resuming.")
-        state["rows"].append(row)
-        save(path, state)
-    return dict(identity=identity, metrics=summarize(gold, state["rows"]), review=state["rows"])
+    annotated = cases(dataset)
+    eligible_only = live or eligible_only
+    gold = [c for c in annotated if not eligible_only or bench.eligibility(c)[0] != "offline"]
+    ident = bench.identity(dataset, HASHES, CONFIG.model_name if real else "zero", live, eligible_only)
+    path = Path(checkpoint) if checkpoint else None
+    if live and path is None:
+        label = "regression_holdout" if dataset == "holdout" else dataset
+        path = ROOT / "outputs" / "phase61" / f"rag_{label}.checkpoint.json"
+    state = bench.checkpoint(path, ident, gold, resume, report_only)
+    if not report_only and len(state["rows"]) < len(gold):
+        if real:
+            import torch
+            torch.set_num_threads(3)
+        model = SemanticMatcher(config=CONFIG).model if real else ZeroEncoder()
+        bench.execute(state, path, gold, lambda case, transport: run_case(case, model, transport))
+    metrics = summarize(gold, state["rows"])
+    metrics.update(bench.outcomes(annotated, gold, state))
+    eligibility = [dict(id=c["id"], routing=bench.eligibility(c)[0], reason=bench.eligibility(c)[1])
+                   for c in annotated]
+    return dict(identity=ident, eligibility=eligibility, metrics=metrics, review=state["rows"],
+                failed_attempts=state["failures"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", choices=("smoke", "development", "holdout"), required=True)
+    parser.add_argument("--dataset", choices=bench.DATASETS, required=True)
     parser.add_argument("--real-model", action="store_true")
     parser.add_argument("--live", action="store_true", help="Authorize only pinned synthetic contexts")
+    parser.add_argument("--eligible-only", action="store_true", help="Match the live subset offline")
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--review", action="store_true", help="Include unreviewed synthetic outputs")
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--report-only", action="store_true", help="Read checkpoint without generation")
+    parser.add_argument("--summary-output", type=Path)
+    parser.add_argument("--review-output", type=Path)
+    parser.add_argument("--review", action="store_true", help="Print unreviewed synthetic outputs")
     args = parser.parse_args()
-    output = evaluate(args.dataset, args.real_model, args.live, args.resume)
-    if not args.review:
-        del output["review"]
-    print(json.dumps(output, indent=2, allow_nan=False))
+    output = evaluate(args.dataset, args.real_model, args.live, args.resume,
+                      eligible_only=args.eligible_only, checkpoint=args.checkpoint, report_only=args.report_only)
+    if args.review_output:
+        bench.export(args.review_output, output)
+    summary = {k: v for k, v in output.items() if k not in ("review", "failed_attempts")}
+    if args.summary_output:
+        bench.export(args.summary_output, summary)
+    print(json.dumps(output if args.review else summary, indent=2, allow_nan=False))

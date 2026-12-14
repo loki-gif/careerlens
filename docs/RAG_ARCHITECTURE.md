@@ -24,6 +24,12 @@ The knowledge base uses a category filter, semantic similarity and shared terms.
 
 The existing MiniLM model already produces embeddings. No training is needed to embed another guidance paragraph. Twenty vectors fit comfortably in memory. A matrix comparison searches them all without a separate service or vector database. The cache stores only public guidance vectors and is lost on process exit.
 
+## Why separate guidance from a factual quote?
+
+The old provider form had a text box even for advice about an unknown qualification. A non-null value, even an empty string, caused the whole response to fail. Plan-v2 removes that box. In the SQL example the provider can select guidance and cite the list entry. The strict conditional schema has no highlight field. For an eligible practical example the model selects an evidence identifier or null. Only CareerLens can copy the original statement into the report.
+
+The validator first checks context, requirement, category, all evidence references and one or two approved guidance references. If an otherwise coherent plan selects a cited statement that cannot be highlighted, the renderer can keep guidance alone and records the rejected component. Invented references, replay, extra text and unapproved actions invalidate the plan. A contradictory pair requires both references. A partial group shows outcomes for each member. Provider failure in auto mode produces labeled local advice. [Phase 6.1 verification](PHASE_06_1_LIVE_RAG_STABILIZATION_REPORT.md) separates these outcomes.
+
 ## Where trust stops
 
 Authorized generation sends a system instruction and one bounded JSON context to a provider. Retrieved strings are data. There are no tools or commands. The model has no way to write the resume or change alignment. Strict JSON constrains the shape. Local validation separately checks citations and candidate claims. An existing identifier could point to an unrelated statement, so existence alone is insufficient. The validator requires an exact cited demonstration for an optional factual bullet. Contexts have fresh IDs to prevent reusing plans across requests.
