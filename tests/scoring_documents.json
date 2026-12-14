@@ -1,0 +1,15 @@
+[
+ ["Graduate","Education\nCompleted BSc in Computer Science\nProjects\nLab\n- Built Python models.\nSkills\nExcel","Graduate trainee\nRequired: Python\nPreferred: Excel",["python","excel"],["projects","Lab","Python"],["excel:M"],null,0.8125],
+ ["Developer","Summary\nSoftware engineer building internal systems.\nWork Experience\nEngineer\n- Developed Python tools for analysts.\n- Optimized SQL queries for reporting.","Developer\nRequired: Python and SQL",["python","sql"],["experience","Engineer","SQL"],[],null,1],
+ ["Analyst","Skills\nExcel, Tableau\nProjects\nSales\n- Created Excel dashboards for monthly sales.","Data analyst\nRequired: Excel\nPreferred: SQL",["excel","sql"],["projects","Sales","Excel"],["sql:P"],null,0.75],
+ ["Data engineer","Work Experience\nETL Engineer\n- Built SQL pipelines for billing.\nSkills\nPython","Data engineer\nRequired: SQL, Python",["python","sql"],["experience","ETL Engineer","SQL"],["python:M"],null,0.625],
+ ["Backend","Summary\nBackend services developer with production experience.\nProjects\nService\n- Implemented Python endpoints for invoices.","Backend developer\nRequired: Python, SQL",["python","sql"],["projects","Service","Python"],["sql:R"],null,0.5],
+ ["ML","Projects\nDetector\n- Trained machine learning models for defect detection.\nSkills\nNumPy","Model engineer\nRequired: machine learning\nPreferred: NumPy",["machine learning","numpy"],["projects","Detector","machine learning"],["numpy:M"],null,0.8125],
+ ["Cloud","Work Experience\nOperator\n- Automated Python deployments across regions.\nSkills\nLinux","Cloud engineer\nRequired: Python, Kubernetes",["python","kubernetes"],["experience","Operator","Python"],["kubernetes:R"],null,0.5],
+ ["Transition","Summary\nFinance analyst moving into engineering.\nTraining\nLearning Python for data processing.\nSkills\nExcel","Automation associate\nRequired: Python",["python"],["training",null,"Python"],["python:L"],null,0.1],
+ ["Skills","Summary\nInterested in analytics reporting.\nSkills\nExcel, Tableau, Pandas, Python, SQL","Reporting associate\nRequired: SQL\nPreferred: Tableau",["sql","tableau"],["skills",null,"SQL"],["sql:M","tableau:M"],null,0.25],
+ ["Projects","Projects\nImport\n- Built Python tools for imports.\nExport\n- Automated SQL exports for reporting.\nEducation\nCompleted BSc in Physics","Integration developer\nRequired: SQL, Python",["python","sql"],["projects","Export","SQL"],[],null,1],
+ ["Limited","Summary\nNo experience with SQL databases.\nSkills\nExcel","Reporting intern\nRequired: SQL",["sql"],["summary",null,"SQL"],["sql:R"],null,0],
+ ["Duration","Projects\nBatch\n- Built Python workflows for reconciliation.\nSkills\nLinux","Platform engineer\nRequired: 3 years of Python experience",["python"],["projects","Batch","Python"],["python:Q"],"UNVERIFIED",null],
+ ["Short","Work Experience\nDeveloper\n- Developed tools with 2 years of Python experience.\nSkills\nLinux","Application engineer\nRequired: 3 years of Python experience",["python"],["experience","Developer","Python"],["python:B"],"BELOW",0]
+]

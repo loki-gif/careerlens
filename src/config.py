@@ -1,6 +1,11 @@
 """Experimental, uncalibrated semantic settings."""
 from dataclasses import dataclass
 
+if __package__:
+    from .scoring_config import ScoringPolicy
+else:
+    from scoring_config import ScoringPolicy
+
 MATCHING_MODES = ("semantic", "hybrid")
 MODES = ("curated", "dynamic", "auto")
 MODEL_NAME = "all-MiniLM-L6-v2"
@@ -23,7 +28,14 @@ class AnalysisConfig:
     matching_mode: str = "semantic"
     hybrid_min_similarity: float = 0.45
 
+    scoring: bool = False
+    scoring_policy: ScoringPolicy = ScoringPolicy()
+
     def __post_init__(self):
+        if type(self.scoring) is not bool or not isinstance(self.scoring_policy, ScoringPolicy):
+            raise ValueError("Expected boolean scoring and a ScoringPolicy.")
+        if self.scoring and self.matching_mode != "hybrid":
+            raise ValueError("Scoring requires hybrid matching.")
         if self.matching_mode not in MATCHING_MODES:
             raise ValueError("Unknown matching mode.")
         if type(self.hybrid_min_similarity) not in (float, int) or not 0 <= self.hybrid_min_similarity <= 1:

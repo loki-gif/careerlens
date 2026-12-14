@@ -50,6 +50,35 @@ def report(result):
                       f"[{match.section}] {source}\n    {match.evidence}")
 
 
+    if result.alignment:
+        alignment_report(result.alignment)
+
+
+def alignment_report(score):
+    def pct(value):
+        return "unavailable" if value is None else f"{value:.2%}"
+
+    print("\nEvidence-based resume-job alignment")
+    print(f"Assessable only {pct(score.assessable_alignment)} | Coverage {pct(score.coverage)} "
+          f"| Bounds {pct(score.lower)} to {pct(score.upper)} | Unresolved weight {score.unresolved_weight:g}")
+    print("Coverage by priority", " / ".join(f"{k} {pct(v)}" for k, v in score.coverage_by_priority.items()))
+    print(score.policy_version, score.policy, "demonstrated=1 denied/insufficient=0")
+    for warning in score.warnings:
+        print("Warning:", warning)
+    for g in score.contributions:
+        print(f"{','.join(g.requirement_ids)} {g.text} ({g.weight:g}) {g.outcome} "
+              f"{pct(g.lower)} to {pct(g.upper)}")
+        if g.limitation:
+            print(" ", g.limitation)
+        for m in g.members:
+            print(f"  {m.text} evidence {pct(m.evidence_score)} {m.constraint_status} "
+                  f"bounds {pct(m.lower)} to {pct(m.upper)} {','.join(m.evidence_ids)}")
+    print("Review items and satisfied alternatives (shared group headroom, non-additive)")
+    for gap in score.gaps:
+        print(f"{gap.priority.value} {gap.requirement_id} {gap.member or gap.text} "
+              f"{gap.category} {pct(gap.group_headroom)} - {gap.explanation} {gap.action}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Retrieve resume evidence for job requirements.")
     parser.add_argument("--resume", required=True, type=Path)
@@ -58,11 +87,14 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, help="Save JSON to a new file")
     parser.add_argument("--extraction-mode", choices=MODES, default="curated")
     parser.add_argument("--matching-mode", choices=MATCHING_MODES, default="semantic")
+    parser.add_argument("--scoring", action="store_true", help="Score hybrid assessments locally")
     args = parser.parse_args(argv)
+    if args.scoring and args.matching_mode != "hybrid":
+        parser.error("--scoring requires --matching-mode hybrid")
     try:
         result = analyze_documents(args.resume, args.job,
                                    config=AnalysisConfig(extraction_mode=args.extraction_mode,
-                                                         matching_mode=args.matching_mode))
+                                                         matching_mode=args.matching_mode, scoring=args.scoring))
         if args.output or args.format == "json":
             payload = json.dumps(result.to_dict(), indent=2, allow_nan=False)
             if args.output:

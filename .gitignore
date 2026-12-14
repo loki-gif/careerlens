@@ -16,6 +16,7 @@ resumes/
 *.pdf
 *.docx
 analysis*.json
+alignment*.json
 outputs/
 reports/
 *.checkpoint.json

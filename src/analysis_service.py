@@ -9,6 +9,7 @@ from .schemas import (
     AnalysisMetadata, AnalysisResult,
     RequirementResult, ResumeEvidence, SemanticMatch,
 )
+from .scoring import score_analysis
 from .semantic_matching import ModelLoadError, SemanticMatcher
 from .structured_evidence import extract_structured_evidence
 from .text_cleaning import clean_text
@@ -76,7 +77,11 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
         count = sum(len(g.matches) + sum(len(m.candidates) for m in g.members) for g in groups)
         metadata = AnalysisMetadata(config, len(groups), len(records), len(unique),
                                     count, warnings, extraction, config.matching_mode)
-        return AnalysisResult(groups, list(unique), metadata)
+        result = AnalysisResult(groups, list(unique), metadata)
+        if config.scoring:
+            stage = "alignment scoring"
+            result.alignment = score_analysis(result)
+        return result
     except (ModelLoadError, ExtractionError):
         raise
     except Exception as exc:

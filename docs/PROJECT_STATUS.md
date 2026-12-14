@@ -1,6 +1,18 @@
 # CareerLens status • 14 December 2026
 
-## Phase 4 completed
+## Phase 5 completed
+
+Optional local hybrid scoring, qualification-aware bounds, weighted assessment coverage, evidence references and prioritized review items are available via `--matching-mode hybrid --scoring`. Semantic remains the default. See the [implementation report](PHASE_05_SCORING_AND_GAP_ANALYSIS_REPORT.md) and [dataset plan](DATASET_EVALUATION_PLAN.md).
+
+### Verified in Phase 5
+
+269 offline passes and two opt-in skips. The separate cached MiniLM regression passed. Phase 4 metrics reproduced. On 32 development and 15 holdout synthetic assessments all arithmetic agreed within 1e-12 and gap F1 was 1 on both. Real MiniLM on 13 synthetic document pairs in three formats gave 36/39 full agreements. Both duration cases used simulated job extraction.
+
+### Pending work and risks
+
+The curated cloud case omits Kubernetes in all formats. Verify extraction scope before using alignment. Policy weights are heuristic. Top-K can hide conflicts. Obtain independent labels, expand layout and omission tests, and validate safe abstention before Phase 6 grounded guidance. No generation, ranking or training is implemented.
+
+## Phase 4 completed (historical)
 
 Local hybrid retrieval is optional. Semantic remains the default. Hybrid evaluates individual members, exact terms and aliases, evidence claims, explicit qualifications and logical groups. No overall score. See the [Phase 4 report](PHASE_04_HYBRID_MATCHING_REPORT.md) and [README](../README.md).
 
@@ -10,7 +22,7 @@ Local hybrid retrieval is optional. Semantic remains the default. Hybrid evaluat
 
 ## Risks and next work
 
-These small structured fixtures do not evaluate full resume parsing or establish production accuracy. Duty paraphrases, mixed clauses, qualifications and extraction omissions need review. Expand independently annotated full-document tests before Phase 5 scoring and gap analysis. Keep uncertain cases reviewable.
+These small structured fixtures do not evaluate full resume parsing or establish production accuracy. Duty paraphrases, mixed clauses, qualifications and extraction omissions need review. Phase 5 added synthetic file tests. Independent document review remains pending. Keep uncertain cases reviewable.
 
 ## Phase 3 closed
 

@@ -2,6 +2,32 @@
 
 CareerLens retrieves resume statements relevant to job requirements and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
 
+## Phase 5 evidence alignment
+
+Scoring is local, optional and requires hybrid matching. Semantic mode and unscored hybrid mode remain available. Run from the project root after setup. Use your own local paths when the private sample files are absent.
+
+```powershell
+$files = @('--resume','data/sample_resumes/ai_ml.pdf','--job','data/sample_job_descriptions/sample_job.txt')
+python -m src.cli @files --matching-mode hybrid --scoring
+python -m src.cli @files --matching-mode hybrid --scoring --format json --output alignment_report.json
+# Only with an authorized, de-identified job and provider credentials
+python -m src.cli @files --matching-mode hybrid --scoring --extraction-mode dynamic
+```
+
+Export requires a new file. Keep reports private. To rescore an existing hybrid result, call `src.scoring.score_analysis(result)`. For custom weights pass `AnalysisConfig(matching_mode="hybrid", scoring=True, scoring_policy=ScoringPolicy(required=4))` from `src.config` to either service function.
+
+Read `alignment.assessable_alignment` together with `coverage`, `lower`, `upper`, `contributions` and `gaps`. Values are fractions. A supported preferred item and an unresolved required item can yield conditional alignment 1, coverage 0.25 and bounds 0.25 to 1. All unresolved yields null alignment. Coverage concerns extracted groups only. Curated mode can omit entire qualifications. These heuristic results cannot predict hiring decisions.
+
+```powershell
+python -m src.evaluate_scoring --dataset development
+python -m src.evaluate_scoring --dataset holdout
+python -m src.evaluate_scoring --dataset documents
+$env:HF_HUB_OFFLINE='1'
+python -m src.evaluate_scoring --dataset documents --real-model
+```
+
+The last command requires cached MiniLM. The document benchmark includes a known curated extraction failure across all three formats. See the [scoring report](docs/PHASE_05_SCORING_AND_GAP_ANALYSIS_REPORT.md) and [dataset plan](docs/DATASET_EVALUATION_PLAN.md).
+
 ## Setup
 
 Use Python 3.11+ (tested on 3.13). Run from the project root in PowerShell. Skip environment creation if .venv already exists.
@@ -82,7 +108,7 @@ for group in analysis.results:
 
 Read `metadata.matching_mode`. Semantic groups still use `matches`. Hybrid groups use `members` and each member has `candidates` and `constraints`. Resolve E1 to `evidence[0]`, E2 to `evidence[1]`, etc. Hit offsets are end-exclusive within that statement. Candidate counts include the same record used for different members. Curated extraction retains its flat skill representation. Group logic uses explicit members from structured requirements only.
 
-Hybrid mode retains lexical hits even below the experimental 0.45 semantic cutoff. A cosine value is a retrieval signal. Outcomes describe what statements support, with human review for uncertain qualifications. No candidate score is produced. See the [Phase 4 evaluation and limitations](docs/PHASE_04_HYBRID_MATCHING_REPORT.md).
+Hybrid mode retains lexical hits even below the experimental 0.45 semantic cutoff. A cosine value is a retrieval signal. Outcomes describe what statements support, with human review for uncertain qualifications. Add `--scoring` to assess how the supplied evidence aligns with extracted requirements. See the [Phase 4 evaluation and limitations](docs/PHASE_04_HYBRID_MATCHING_REPORT.md).
 
 ## Layout and tests
 
@@ -101,7 +127,7 @@ Remove-Item Env:CAREERLENS_INTEGRATION
 
 ## Limits and roadmap
 
-The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources. Hybrid evidence assessment is heuristic. Larger independent evaluation, scoring, recommendations and user interfaces remain future work.
+The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources. Hybrid evidence assessment is heuristic. Larger independent evaluation, generated recommendations and user interfaces remain future work.
 
 ## Phase 3.2 paced provider verification
 

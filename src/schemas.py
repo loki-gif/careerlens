@@ -1,7 +1,7 @@
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 
-from .config import AnalysisConfig
+from .config import AnalysisConfig, ScoringPolicy
 
 
 class Priority(str, Enum):
@@ -134,13 +134,86 @@ class AnalysisMetadata:
 
 
 @dataclass
+class MemberScore:
+    text: str
+    outcome: str
+    quality: str
+    evidence_score: float
+    evidence_ids: list[str]
+    supporting_ids: list[str]
+    constraints: list[QualificationAssessment]
+    constraint_status: str
+    lower: float
+    upper: float
+    reasons: list[str]
+    explanation: str
+
+
+@dataclass
+class RequirementScore:
+    requirement_ids: list[str]
+    text: str
+    priority: Priority
+    relationship: str
+    members: list[MemberScore]
+    outcome: str
+    weight: float
+    lower: float
+    upper: float
+    weighted_lower: float
+    weighted_upper: float
+    score: float | None
+    limitation: str | None
+
+
+@dataclass
+class GapRecord:
+    requirement_id: str
+    text: str
+    priority: Priority
+    relationship: str
+    member: str | None
+    category: str
+    explanation: str
+    evidence_ids: list[str]
+    constraints: list[QualificationAssessment]
+    action: str
+    group_headroom: float
+
+
+@dataclass
+class AlignmentScore:
+    policy_version: str
+    policy: ScoringPolicy
+    assessable_alignment: float | None
+    lower: float | None
+    upper: float | None
+    coverage: float | None
+    coverage_by_priority: dict[str, float | None]
+    requirement_count: int
+    counts: dict[str, int]
+    total_weight: float
+    assessable_weight: float
+    unresolved_weight: float
+    contributions: list[RequirementScore]
+    gaps: list[GapRecord]
+    warnings: list[str]
+
+
+@dataclass
 class AnalysisResult:
     results: list[RequirementResult]
     evidence: list[ResumeEvidence]
     metadata: AnalysisMetadata
+    alignment: AlignmentScore | None = None
 
     def to_dict(self) -> dict:
         data = asdict(self)
+        if self.alignment is None:
+            del data["alignment"]
+        if not self.metadata.config.scoring:
+            for key in ("scoring", "scoring_policy"):
+                del data["metadata"]["config"][key]
         for row in data["results"]:
             for key in ("skills", "sources"):
                 row["requirement"][key] = list(row["requirement"][key])
