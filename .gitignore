@@ -18,3 +18,5 @@ resumes/
 analysis*.json
 outputs/
 reports/
+*.checkpoint.json
+*_benchmark.json

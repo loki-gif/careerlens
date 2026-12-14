@@ -26,6 +26,40 @@ def normalize(term):
     return ALIASES.get(value, value)
 
 
+# Narrow category hints after grounding, never a vocabulary filter.
+PLATFORMS = set("postgresql mongodb mysql redis sqlite excel tableau docker kubernetes aws azure".split())
+PLATFORMS.update({"power bi", "apache spark", "kafka", "apache airflow"})
+TECHNIQUES = set("python sql java javascript pytorch tensorflow fastapi numpy pandas django".split())
+
+
+def concept(term):
+    value = normalize(term)
+    duration = DURATION.match(value)
+    if duration:
+        value = re.sub(r"^of ", "", value[duration.end():].strip())
+    if value in ("experience", "experience with", "experience in", "knowledge of",
+                 "familiarity with", "proficiency in"):
+        return normalize(term)
+    value = re.sub(r"^(experience (with|in)|knowledge of|familiarity with|proficiency in) ", "", value)
+    if value.endswith(" experience") and not re.search(
+            r"\b(user|customer|employee|developer|professional|work|industry|prior|relevant|practical|hands-on) experience$", value):
+        value = value.removesuffix(" experience")
+    return normalize(value) if value else normalize(term)
+
+
+def classify(category, skills, duration):
+    if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY"):
+        return category
+    if duration:
+        return "EXPERIENCE"
+    if category in ("TECHNICAL_SKILL", "TOOL_OR_PLATFORM"):
+        if set(skills) <= PLATFORMS:
+            return "TOOL_OR_PLATFORM"
+        if set(skills) <= TECHNIQUES:
+            return "TECHNICAL_SKILL"
+    return category
+
+
 def locate(term, text):
     return re.search(r"(?<![\w+#])" + re.escape(term) + r"(?![\w+#])", text, re.I)
 
@@ -93,7 +127,8 @@ def validate(row, lines):
         if bool(alternative) != (relation == "ANY_OF") or (
                 not alternative and not re.search(r"\band\b|including|,|&", between, re.I)):
             raise ValueError("unsupported relationship")
-    skills = tuple(dict.fromkeys(normalize(t) for t in terms))
+    canonical = normalize if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY") else concept
+    skills = tuple(dict.fromkeys(canonical(t) for t in terms))
     if len(skills) == 1:
         relation = "SINGLE"
     for field, pattern in (("duration", DURATION), ("proficiency", LEVEL)):
@@ -102,6 +137,12 @@ def validate(row, lines):
                                   or not locate(value, text)):
             raise ValueError(field)
     duration, proficiency = row["duration"], row["proficiency"]
+    if not proficiency and len(terms) == 1:
+        cue = LEVEL.search(text)
+        if cue and (cue.start() == spans[0].start() or
+                    cue.end() <= spans[0].start() and
+                    re.fullmatch(r"\s+(?:in\s+)?", text[cue.end():spans[0].start()])):
+            proficiency = cue.group()
     durations = list(DURATION.finditer(text))
     if durations and not duration:
         raise ValueError("missing duration")
@@ -118,6 +159,7 @@ def validate(row, lines):
         raise ValueError("unsupported certification")
     if category == "EXPERIENCE" and not duration and not re.search(r"experience|background|worked", text, re.I):
         raise ValueError("unsupported experience")
+    category = classify(category, skills, duration)
     label = (" or " if relation == "ANY_OF" else " and ").join(skills)
     limitation = None
     if category in ("EDUCATION", "EXPERIENCE", "CERTIFICATION") or duration or proficiency or len(skills) > 1:
@@ -147,6 +189,8 @@ def dynamic(job, provider, warnings):
             # Only locally defined validation codes, never model text.
             warnings.append(f"Rejected provider row {i}: {exc}")
             continue
+        if row["category"] != item.category:
+            warnings.append(f"Resolved category conflict on provider row {i}")
         if row["priority"] != item.priority:
             warnings.append(f"Source priority overrides provider row {i}")
         valid.append(item)

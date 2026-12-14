@@ -71,20 +71,41 @@ Remove-Item Env:CAREERLENS_INTEGRATION
 
 The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources and requires live evaluation. Calibration, hybrid matching, scoring, recommendations and user interfaces remain future work.
 
-## Phase 3.1 verification
+## Phase 3.2 paced provider verification
 
-[Offline results and per-job analysis](docs/PHASE_03_1_LIVE_VERIFICATION_REPORT.md). Live Groq verification is pending. Use only synthetic jobs for verification. In a PowerShell session with GROQ_API_KEY already configured, run the following from the project root. A skipped test is insufficient to start the benchmark.
+[Resilience report](docs/PHASE_03_2_PROVIDER_RESILIENCE_REPORT.md). The earlier live development run completed 10/15 jobs. The revised extractor requires fresh verification. Use synthetic fixtures only. Configure the key as described under Phase 3 extraction. Only use one verification sequence.
 
 ```powershell
+$py = '.\.venv\Scripts\python.exe'
 if ([string]::IsNullOrWhiteSpace($env:GROQ_API_KEY)) { throw 'Configure GROQ_API_KEY first' }
-$env:CAREERLENS_LIVE='1'
+$env:CAREERLENS_LIVE = '1'
 try {
-    .\.venv\Scripts\python.exe -m pytest -q tests/test_provider.py -k live_synthetic -rs --durations=1
-    if ($LASTEXITCODE) { throw 'Inspect the smoke test before benchmarking' }
+    & $py -m pytest -q tests/test_provider.py -k live_synthetic -rs --durations=1
+    if ($LASTEXITCODE) { throw 'Check the smoke test before benchmarking' }
 } finally { Remove-Item Env:CAREERLENS_LIVE }
-# After confirming one passed, run once
-.\.venv\Scripts\python.exe -m src.evaluate --mode dynamic
 ```
+
+After confirming **one passed**, start a fresh development run once. Use PowerShell splatting to reuse the settings.
+
+```powershell
+$opts = @('--mode','dynamic','--request-delay','8','--max-retries','2','--max-delay','60','--retry-budget','90')
+$dev = 'outputs/phase32-dev.checkpoint.json'
+& $py -m src.evaluate @opts --output $dev
+```
+
+Only after recovery, resume unfinished and failed jobs with the same model and dataset. Use plain `--resume` for unattempted jobs only. Check the saved `summary.reliability` and `summary.diagnostics` after a completed invocation. Each resume recomputes metrics across the entire dataset. Never run concurrent writers against one checkpoint.
+
+```powershell
+& $py -m src.evaluate @opts --output $dev --resume --retry-failed
+```
+
+When quota permits, evaluate the separate holdout once.
+
+```powershell
+& $py -m src.evaluate @opts --dataset holdout --output outputs/phase32-holdout.checkpoint.json
+```
+
+The CLI defaults to sequential calls with five seconds between jobs, two retries, a 60-second maximum recovery sleep and a 90-second per-job retry budget. Pacing is independent of this budget. Output paths must be new unless resuming. A changed dataset, model, extraction code or prompt requires a new output. Partial accepted jobs are retained. Overall recall includes missing groups from every failed or deferred job. Conditional metrics use accepted and partial jobs only. Unannotated attributes report null.
 
 Inspect statuses and jobs for latency, rejection reasons, missing groups, returned token counts when available and any partial or failed jobs. Compare grounding_accuracy on matched groups with valid_source_rate on every prediction. The CLI defaults to curated.
 
@@ -101,15 +122,8 @@ Create a key in the [Groq console](https://console.groq.com/keys). Supply GROQ_A
 ```powershell
 $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Groq key' -AsSecureString)).Password
 $env:GROQ_MODEL = 'openai/gpt-oss-20b'
-python -m src.cli --resume data/sample_resumes/ai_ml.pdf --job data/sample_job_descriptions/sample_job.txt --extraction-mode dynamic
-python -m src.cli --resume data/sample_resumes/ai_ml.pdf --job data/sample_job_descriptions/sample_job.txt --extraction-mode auto --format json
-# Offline extraction benchmark
-python -m src.evaluate --mode curated
-# Optional live synthetic benchmark and smoke test use provider quota
-python -m src.evaluate --mode dynamic
-$env:CAREERLENS_LIVE='1'
-python -m pytest -q tests/test_provider.py -k live_synthetic
-Remove-Item Env:CAREERLENS_LIVE, Env:GROQ_API_KEY
+# Use the Phase 3.2 verification commands above. After finishing, remove the key.
+# Remove-Item Env:GROQ_API_KEY
 ```
 
 For programmatic use pass `config=AnalysisConfig(extraction_mode="auto")` to either analysis function. An optional `provider=` implements the protocol in src/provider.py. For job-only use call `src.extraction.extract_job(job_text, mode="curated")` to receive requirements and extraction metadata.

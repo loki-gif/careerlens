@@ -3,14 +3,14 @@ import argparse
 from collections import Counter
 import json
 import os
-from pathlib import Path
+from .benchmark import execute, reliability, save, unpack, SUCCESS, DATASETS
+from .rate_limits import RetryPolicy
 from time import perf_counter
 
 from .dynamic_requirement_extraction import normalize
 from .extraction import extract_job
-from .provider import ExtractionError, Groq, RejectedResponse
+from .provider import ExtractionError, Groq, RejectedResponse, RateLimited
 
-DATA = Path(__file__).resolve().parents[1] / "tests/jobs.json"
 PRIORITY = dict(R="REQUIRED", P="PREFERRED", U="UNSPECIFIED")
 CATEGORY = dict(T="TECHNICAL_SKILL", P="TOOL_OR_PLATFORM", E="EXPERIENCE",
                 B="EDUCATION", R="RESPONSIBILITY", D="DOMAIN_KNOWLEDGE",
@@ -24,8 +24,8 @@ def gold_key(label):
     return relation, terms
 
 
-def attempt(job, mode):
-    provider = Groq() if mode == "dynamic" else None
+def attempt(job, mode, policy=RetryPolicy()):
+    provider = Groq(policy) if mode == "dynamic" else None
     start = perf_counter()
     detail = {}
     items = []
@@ -38,17 +38,21 @@ def attempt(job, mode):
             items = result
             partial = any(w.startswith("Rejected provider row") for w in meta.warnings)
             detail["status"] = "partial" if partial else "accepted"
+    except RateLimited as exc:
+        detail.update(status="deferred", error=str(exc))
     except RejectedResponse as exc:
         detail.update(status="rejected", error=str(exc), warnings=exc.warnings)
     except ExtractionError as exc:
         detail.update(status="failed", error=str(exc))
     detail["ms"] = round((perf_counter() - start) * 1000, 4)
     if provider:
+        detail["events"] = provider.events
         detail["usage"] = getattr(provider, "usage", {})
     return items, detail
 
 
-def evaluate(mode):
+def evaluate(mode, *, dataset="development", request_delay=0, policy=RetryPolicy(),
+             output=None, resume=False, retry_failed=False):
     if mode not in ("curated", "dynamic"):
         raise ValueError("Benchmark requires an explicit extraction method.")
     if mode == "dynamic" and not os.getenv("GROQ_API_KEY", "").strip():
@@ -58,13 +62,23 @@ def evaluate(mode):
     details = []
     statuses = Counter()
     counts["valid_sources"] = 0
-    for role, job, *labels in json.loads(DATA.read_text(encoding="utf-8")):
-        gold = {gold_key(label): (PRIORITY[p], CATEGORY[c], lines)
+    jobs, state, path = execute(mode, attempt, policy, dataset, request_delay, output, resume, retry_failed)
+    conditional_expected = 0
+    for (role, job, *labels), row in zip(jobs, state["rows"], strict=True):
+        attributes = {gold_key(label[0]): label[-1] for label in labels if isinstance(label[-1], dict)}
+        for annotation in attributes.values():
+            for field in annotation:
+                counts[field + "_expected"] += 1
+        gold = {gold_key(label): (PRIORITY[p], CATEGORY[c], [n for n in lines if isinstance(n, int)])
                 for label, p, c, *lines in labels}
         counts["jobs"] += 1
         counts["expected"] += len(gold)
         counts["alternatives"] += sum(k[0] == "ANY_OF" for k in gold)
-        items, detail = attempt(job, mode)
+        counts["compounds"] += sum(k[0] == "ALL_OF" for k in gold)
+        detail = dict(row or {"status": "deferred", "ms": 0})
+        items = [unpack(r) for r in detail.pop("records", [])]
+        if detail["status"] in SUCCESS:
+            conditional_expected += len(gold)
         details.append(detail)
         detail.update(role=role, predictions=[], issues=[])
         statuses[detail["status"]] += 1
@@ -107,6 +121,9 @@ def evaluate(mode):
                 counts["category"] += item.category == c
                 counts["grounded"] += bool(refs.intersection(lines))
                 counts["correct_any"] += key[0] == "ANY_OF"
+                counts["correct_all"] += key[0] == "ALL_OF"
+                for field, expected_value in attributes.get(key, {}).items():
+                    counts[field + "_correct"] += normalize(getattr(item, field) or "") == normalize(expected_value)
             else:
                 issues.append(f"Unmatched: {item.text}")
         detail["missing"] = [label[0] for label in labels if gold_key(label[0]) not in seen]
@@ -117,7 +134,7 @@ def evaluate(mode):
         return round(a / b, 5) if b else None
 
     tp, predicted, expected = counts["matched"], counts["predicted"], counts["expected"]
-    return dict(mode=mode, counts=counts, precision=ratio(tp, predicted),
+    result = dict(mode=mode, counts=counts, precision=ratio(tp, predicted),
                 recall=ratio(tp, expected), f1=ratio(2*tp, predicted+expected),
                 priority_accuracy=ratio(counts["priority"], tp),
                 category_accuracy=ratio(counts["category"], tp),
@@ -128,9 +145,36 @@ def evaluate(mode):
                 valid_source_rate=ratio(counts["valid_sources"], predicted),
                 total_ms=round(total_ms, 3), mean_ms=round(total_ms / len(details), 4),
                 statuses=statuses, jobs=details)
+    result.update(identity=state["identity"], runs=state["runs"], resumed=resume,
+                  reliability=reliability(state),
+                  conditional=dict(expected=conditional_expected, precision=ratio(tp, predicted),
+                                   recall=ratio(tp, conditional_expected),
+                                   f1=ratio(2*tp, predicted+conditional_expected)),
+                  compound_accuracy=ratio(counts["correct_all"], counts["compounds"]),
+                  duration_accuracy=ratio(counts["duration_correct"], counts["duration_expected"]),
+                  proficiency_accuracy=ratio(counts["proficiency_correct"], counts["proficiency_expected"]))
+    state["summary"] = {k: v for k, v in result.items() if k != "jobs"}
+    state["summary"]["diagnostics"] = [
+        {k: d[k] for k in ("role", "status", "issues", "missing")} for d in details
+    ]
+    save(path, state)
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["curated", "dynamic"], default="curated")
-    print(json.dumps(evaluate(parser.parse_args().mode), indent=2))
+    parser.add_argument("--dataset", choices=DATASETS, default="development")
+    parser.add_argument("--request-delay", type=float, default=5)
+    parser.add_argument("--max-retries", type=int, default=2)
+    parser.add_argument("--max-delay", type=float, default=60)
+    parser.add_argument("--retry-budget", type=float, default=90)
+    parser.add_argument("--output")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--retry-failed", action="store_true")
+    args = vars(parser.parse_args())
+    try:
+        policy = RetryPolicy(args.pop("max_retries"), args.pop("max_delay"), args.pop("retry_budget"))
+        print(json.dumps(evaluate(policy=policy, **args), indent=2))
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))

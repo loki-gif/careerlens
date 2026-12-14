@@ -2,25 +2,16 @@
 
 ## Completed
 
-Phases 1–2 provide local document extraction, attributed evidence, MiniLM retrieval, JSON and CLI. Phase 3 adds optional dynamic job extraction, validated source references and groups, explicit fallback metadata and a synthetic benchmark. Curated remains the default. Local Phase 2 checkpoint `1979352` excludes private data. The Phase 3 checkpoint covers offline verification only.
+Phase 3.2 added Groq recovery handling, paced checkpointed benchmarks, source-preserving normalization, taxonomy guidance and a separately annotated holdout. Curated extraction remains the default. The local offline checkpoint follows Phase 3.1 `1b739a8` and Phase 2 `1979352`.
 
 ## Verified
 
-- 97 offline tests passed. Two opt-in tests skipped. The cached MiniLM test passed separately.
-- Sample regression preserved 9 required and 1 preferred, 43 raw and 42 unique evidence records and 17 matches.
-- Curated exact group matching found 11 of 44 annotations on 15 synthetic jobs. F1 was 36.07%.
-- Dynamic behavior was tested using mocks. No Groq key was available. Live results are pending.
+139 offline tests passed with two opt-in skips. Cached MiniLM passed separately. The 17 sample matches and curated development F1 of 36.07% remain unchanged. Curated holdout recall was zero across 15 groups. The user-reported earlier live development run completed 10/15 jobs with F1 75% overall and 96.43% conditional.
 
 ## Pending and risks
 
-Verify the provider with approved synthetic input before using external extraction for real jobs. De-identify job documents manually. Line-based extraction can miss wrapped clauses, mixed priorities and nested alternatives. Similarity cannot confirm credentials or requirements being met. No scoring or deployment was introduced. Git on Windows may require the workspace-specific ownership exception in the report.
-
-## Phase 3.1 decision
-
-[Verification report](PHASE_03_1_LIVE_VERIFICATION_REPORT.md). Hold Phase 4 until the live smoke test and benchmark can be reviewed. All 17 curated predictions had valid source offsets. Both alternative groups were missed.
+No Groq key was available in this process. The new prompt and normalization require fresh live measurements. Do not combine earlier predictions with this version. Historical 429 responses lack sufficient detail to determine the quota. Keep inputs de-identified, benchmark only synthetic jobs and protect exported reports. Wrapped clauses and mixed priorities remain limitations.
 
 ## Next steps
 
-Run the opt-in smoke test and synthetic benchmark from the [README](../README.md). Review rejected and omitted rows, then expand held-out cases. Phase 4 should measure evidence retrieval for individual group members against labeled examples before calibrating thresholds.
-
-See [Phase 3](PHASE_03_IMPLEMENTATION_REPORT.md) and [Phase 2](PHASE_02_IMPLEMENTATION_REPORT.md) for reproducible details.
+Hold Phase 4. Run the [README verification sequence](../README.md) once, review completion and overall metrics, then selectively resume failures after provider recovery. Evaluate the holdout separately when quota permits. See the [Phase 3.2 report](PHASE_03_2_PROVIDER_RESILIENCE_REPORT.md), [3.1](PHASE_03_1_LIVE_VERIFICATION_REPORT.md), [3](PHASE_03_IMPLEMENTATION_REPORT.md) and [2](PHASE_02_IMPLEMENTATION_REPORT.md).

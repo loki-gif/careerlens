@@ -1,0 +1,7 @@
+[
+["Geospatial specialist","Required skills:\nFamiliarity with QGIS\nProficiency in R\nPreferred:\nCartography",["QGIS","R","P",2],["R","R","T",3,{"proficiency":"Proficiency"}],["Cartography","P","D",5]],
+["Embedded engineer","Minimum qualifications:\n4 years of Rust experience\nC and Assembly\nBonus points:\nZephyr RTOS",["Rust","R","E",2,{"duration":"4 years"}],["C&Assembly","R","T",3],["Zephyr RTOS","P","P",5]],
+["Search engineer","Preferred:\nOpenSearch or Solr\nRequired:\nExperience with Scala\nLucene",["OpenSearch|Solr","P","P",2],["Scala","R","T",4],["Lucene","R","T",5]],
+["Analytics consultant","Must have:\nLooker experience\nAdvanced DAX\nResponsibilities:\nPresent forecasts to clients",["Looker","R","P",2],["DAX","R","T",3,{"proficiency":"Advanced"}],["Present forecasts to clients","U","R",5]],
+["Mobile developer","Required qualifications:\nSwift and Kotlin\nFamiliarity with Xcode\nPreferred qualifications:\n18 months of experience with Flutter",["Swift&Kotlin","R","T",2],["Xcode","R","P",3],["Flutter","P","E",5,{"duration":"18 months"}]]
+]
