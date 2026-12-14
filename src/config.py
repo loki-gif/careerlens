@@ -1,0 +1,33 @@
+"""Experimental, uncalibrated semantic settings."""
+from dataclasses import dataclass
+
+MODEL_NAME = "all-MiniLM-L6-v2"
+MIN_SIMILARITY = 0.35
+MODERATE_MATCH_THRESHOLD = 0.40
+STRONG_MATCH_THRESHOLD = 0.65
+TOP_K = 3
+SUPPORTED_EXTENSIONS = (".txt", ".pdf", ".docx")
+
+
+@dataclass(frozen=True)
+class AnalysisConfig:
+    model_name: str = MODEL_NAME
+    min_similarity: float = MIN_SIMILARITY
+    moderate_match_threshold: float = MODERATE_MATCH_THRESHOLD
+    strong_match_threshold: float = STRONG_MATCH_THRESHOLD
+    top_k: int = TOP_K
+
+    def __post_init__(self):
+        if not isinstance(self.model_name, str) or not self.model_name.strip():
+            raise ValueError("Provide a nonempty model name.")
+        if type(self.top_k) is not int or self.top_k < 1:
+            raise ValueError("top_k must be a positive integer.")
+        thresholds = (self.min_similarity, self.moderate_match_threshold,
+                      self.strong_match_threshold)
+        low, mid, high = thresholds
+        if (any(type(t) not in (int, float) for t in thresholds)
+                or not 0 <= low <= mid < high <= 1):
+            raise ValueError("Expected 0 <= minimum <= moderate < strong <= 1.")
+
+
+DEFAULT_CONFIG = AnalysisConfig()

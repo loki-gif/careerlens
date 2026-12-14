@@ -1,0 +1,4 @@
+pypdf>=5
+python-docx>=1.1
+scikit-learn>=1.5
+sentence-transformers>=3
