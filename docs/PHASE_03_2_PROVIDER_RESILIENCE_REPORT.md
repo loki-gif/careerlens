@@ -71,3 +71,27 @@ Ground terms against verbatim source spans before stripping generic knowledge, f
 ## Readiness
 
 Hold Phase 4. Prior 85% development precision, recall and F1 targets remain historical. New goals are 100% completion, at least 90% overall precision, recall, F1, priority and category, 2/2 alternatives, 100% valid references, zero unsupported predictions, duplicates, unexplained failures or regressions. Offline regression passed. Require fresh synthetic verification and inspect diagnostics before declaring the remaining goals met. This local checkpoint is offline verified only.
+
+## Phase 3 closure — archived live results
+
+The earlier offline report above remains historical. At f801468 both local version 2 checkpoints passed full identity comparison. A read-only replay recomputed the summaries from saved rows and current annotations without provider access. Groq openai/gpt-oss-20b used 8 s pacing, 2 retries allowed, 60 s maximum sleep and 90 s budget.
+
+| Measure | Development | Holdout |
+|---|---:|---:|
+| Jobs | 15 accepted | 4 accepted, 1 partial |
+| Expected / predicted / correct | 44 / 44 / 43 | 15 / 14 / 13 |
+| Precision / recall / F1 (%) | 97.727 / 97.727 / 97.727 | 92.857 / 86.667 / 89.655 |
+| Priority / category (%) | 100 / 90.698 | 100 / 76.923 |
+| Alternatives / conjunctions | 2/2, 3/4 | 1/1, 1/2 |
+| Duration / proficiency | unannotated | 2/2, 1/2 |
+| Valid slices / duplicates / unsupported | 44/44, 0, 1 | 14/14, 0, 1 |
+| Attempts / extraction s / paced s | 15 / 22.471 / 134.471 | 5 / 9.846 / 41.846 |
+
+Zero 429s, retries, failed or deferred jobs. Micro precision 56/58, recall 56/59 and F1 112/117 (95.73%). Both unsupported labels reflect representation mismatches. SQL and its capabilities arrived as a single phrase, Advanced DAX retained its modifier and Swift AND Kotlin was missing. Category misses involved dbt, Terraform, EDA, Playwright/Selenium, QGIS, Zephyr RTOS and OpenSearch/Solr. Limited multiline reconstruction and small synthetic samples remain risks.
+
+Original SHA-256 identifiers (later schema edits can invalidate resumption)
+
+- Code ab03007214f2fe3632a8f9ffed49886512d622db80ed9953c1598355fb052218
+- Prompt e6a9152965c118b3f8d0d1bc293f8a85ac11047d5c26bd5c9810b4350a086a2a
+- Development 7026d98ec4002c24844fd81a3eebf79abc9601de4e332f28a4d97ebae3e63d7b
+- Holdout 698ed04ba759dfc3055a283d48d0ce53ca1ee57b46163930210075a3861eaa45
