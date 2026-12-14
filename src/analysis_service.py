@@ -2,9 +2,10 @@ from pathlib import Path
 
 from .config import AnalysisConfig, DEFAULT_CONFIG
 from .extract_text import DocumentError, extract_text
-from .requirement_extraction import extract_requirements
+from .extraction import extract_job
+from .provider import ExtractionError
 from .schemas import (
-    AnalysisMetadata, AnalysisResult, JobRequirement, Priority,
+    AnalysisMetadata, AnalysisResult,
     RequirementResult, ResumeEvidence, SemanticMatch,
 )
 from .semantic_matching import ModelLoadError, SemanticMatcher
@@ -30,13 +31,13 @@ def _read(path, label):
 
 
 def analyze_documents(resume_path: str | Path, job_description_path: str | Path,
-                      *, config: AnalysisConfig = DEFAULT_CONFIG, model=None) -> AnalysisResult:
+                      *, config: AnalysisConfig = DEFAULT_CONFIG, model=None, provider=None) -> AnalysisResult:
     return analyze_texts(_read(resume_path, "Resume"), _read(job_description_path, "Job"),
-                         config=config, model=model)
+                         config=config, model=model, provider=provider)
 
 
 def analyze_texts(resume_text: str, job_description_text: str, *,
-                  config: AnalysisConfig = DEFAULT_CONFIG, model=None) -> AnalysisResult:
+                  config: AnalysisConfig = DEFAULT_CONFIG, model=None, provider=None) -> AnalysisResult:
     """An injected encoder must implement encode(list[str]) and match config.model_name."""
     for label, value in (("Resume", resume_text), ("Job", job_description_text)):
         if not isinstance(value, str) or not value.strip():
@@ -46,17 +47,12 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
 
     stage = "requirement extraction"
     try:
-        # extract_requirements cleans its own input.
-        groups = extract_requirements(job_description_text)
-        requirements = []
-        for priority, skills in zip(Priority, groups, strict=True):
-            for skill in skills:
-                requirements.append(JobRequirement(f"R{len(requirements)+1}", skill, priority))
+        requirements, extraction = extract_job(job_description_text, config.extraction_mode, provider)
 
         stage = "resume evidence extraction"
         records = extract_structured_evidence(clean_text(resume_text))
         unique = {ResumeEvidence(**item): item for item in records}
-        warnings = []
+        warnings = list(extraction.warnings)
         if not requirements:
             warnings.append("No recognized job requirements.")
         if not unique:
@@ -73,9 +69,9 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
                 group.matches = [SemanticMatch(**item) for item in row["matches"]]
 
         metadata = AnalysisMetadata(config, len(groups), len(records), len(unique),
-                                    sum(len(g.matches) for g in groups), warnings)
+                                    sum(len(g.matches) for g in groups), warnings, extraction)
         return AnalysisResult(groups, list(unique), metadata)
-    except ModelLoadError:
+    except (ModelLoadError, ExtractionError):
         raise
     except Exception as exc:
         raise AnalysisError(f"Analysis failed during {stage}.") from exc

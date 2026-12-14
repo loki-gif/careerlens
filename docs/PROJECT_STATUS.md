@@ -1,26 +1,26 @@
-# CareerLens project status
-
-Updated 2026-12-14. Phase 2 implemented and verified locally. See the [audit and regression record](PHASE_02_IMPLEMENTATION_REPORT.md).
+# CareerLens status • 14 December 2026
 
 ## Completed
 
-- File and text service, typed JSON contract, validated configuration, lazy model reuse, safe CLI errors and source-aware deduplication.
-- Dependency manifests, offline tests and opt-in regression. Original development scripts remain available by path.
+Phases 1–2 provide local document extraction, attributed evidence, MiniLM retrieval, JSON and CLI. Phase 3 adds optional dynamic job extraction, validated source references and groups, explicit fallback metadata and a synthetic benchmark. Curated remains the default. Local Phase 2 checkpoint `1979352` excludes private data. The Phase 3 checkpoint covers offline verification only.
 
 ## Verified
 
-38 offline tests passed, one integration test skipped by default. The separate integration test passed with cached MiniLM. Both sample entry points reported 10 requirements, 43 records, 42 unique records and 17 matches. No sample files changed.
+- 97 offline tests passed. Two opt-in tests skipped. The cached MiniLM test passed separately.
+- Sample regression preserved 9 required and 1 preferred, 43 raw and 42 unique evidence records and 17 matches.
+- Curated exact group matching found 11 of 44 annotations on 15 synthetic jobs. F1 was 36.07%.
+- Dynamic behavior was tested using mocks. No Groq key was available. Live results are pending.
 
-## Pending
+## Pending and risks
 
-Dynamic requirements, original source spans, calibrated retrieval, hybrid matching and broader evaluation. No overall scoring, recommendations, UI, API or persistence.
+Verify the provider with approved synthetic input before using external extraction for real jobs. De-identify job documents manually. Line-based extraction can miss wrapped clauses, mixed priorities and nested alternatives. Similarity cannot confirm credentials or requirements being met. No scoring or deployment was introduced. Git on Windows may require the workspace-specific ownership exception in the report.
 
-## Technical risks
+## Phase 3.1 decision
 
-Git metadata is absent. Verify version history and sample consent before publishing. Results may contain personal information. The sample checks stability on one document pair, not accuracy. Different model revisions or numerical libraries can affect four-decimal comparisons. A fresh environment installation remains unverified.
+[Verification report](PHASE_03_1_LIVE_VERIFICATION_REPORT.md). Hold Phase 4 until the live smoke test and benchmark can be reviewed. All 17 curated predictions had valid source offsets. Both alternative groups were missed.
 
 ## Next steps
 
-1. Build a de-identified job-description fixture set with expected source spans and priorities.
-2. Add a dynamic extractor behind the current requirement boundary. Preserve the curated path as a baseline.
-3. Measure extraction precision, recall and priority errors independently of retrieval. Run both test commands in the README.
+Run the opt-in smoke test and synthetic benchmark from the [README](../README.md). Review rejected and omitted rows, then expand held-out cases. Phase 4 should measure evidence retrieval for individual group members against labeled examples before calibrating thresholds.
+
+See [Phase 3](PHASE_03_IMPLEMENTATION_REPORT.md) and [Phase 2](PHASE_02_IMPLEMENTATION_REPORT.md) for reproducible details.

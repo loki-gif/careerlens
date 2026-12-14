@@ -1,6 +1,7 @@
 """Experimental, uncalibrated semantic settings."""
 from dataclasses import dataclass
 
+MODES = ("curated", "dynamic", "auto")
 MODEL_NAME = "all-MiniLM-L6-v2"
 MIN_SIMILARITY = 0.35
 MODERATE_MATCH_THRESHOLD = 0.40
@@ -16,8 +17,11 @@ class AnalysisConfig:
     moderate_match_threshold: float = MODERATE_MATCH_THRESHOLD
     strong_match_threshold: float = STRONG_MATCH_THRESHOLD
     top_k: int = TOP_K
+    extraction_mode: str = "curated"
 
     def __post_init__(self):
+        if self.extraction_mode not in MODES:
+            raise ValueError("Unknown extraction mode.")
         if not isinstance(self.model_name, str) or not self.model_name.strip():
             raise ValueError("Provide a nonempty model name.")
         if type(self.top_k) is not int or self.top_k < 1:

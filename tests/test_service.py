@@ -81,7 +81,9 @@ def test_empty(resume, job):
         analyze_texts(resume, job)
 
 
-def test_cli_and_files(tmp_path, capsys, loader):
+def test_cli_and_files(tmp_path, capsys, loader, monkeypatch):
+    # Compare complete payloads across three independent runs with a fixed clock.
+    monkeypatch.setattr("src.extraction.perf_counter", lambda: 1.0)
     resume, job, output = [tmp_path / name for name in ("resume.txt", "job.txt", "out.json")]
     resume.write_text(RESUME)
     job.write_text(JOB)

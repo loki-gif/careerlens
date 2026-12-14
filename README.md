@@ -1,6 +1,6 @@
 # CareerLens
 
-CareerLens retrieves resume statements relevant to curated job skills and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
+CareerLens retrieves resume statements relevant to job requirements and shows their section and project or work source. A similarity label describes one retrieved statement. It cannot establish proficiency or determine whether a candidate lacks a skill.
 
 ## Setup
 
@@ -32,7 +32,7 @@ result = analyze_texts("Projects\nTracker\n- Built dashboards with Python.",
 payload = result.to_dict()
 ```
 
-Example JSON for `analyze_texts("Skills", "Python")` with no usable evidence
+Abbreviated JSON for `analyze_texts("Skills", "Python")` with no usable evidence
 
 ```json
 {
@@ -69,4 +69,51 @@ Remove-Item Env:CAREERLENS_INTEGRATION
 
 ## Limits and roadmap
 
-The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Phase 3 should extract dynamic requirements with source spans and measure priority accuracy. Calibration, hybrid matching, scoring, recommendations and user interfaces remain future work.
+The vocabulary contains 15 skills. Priority depends on colon headings. PDF layout, bullet continuation and short statements can affect attribution. DOCX reads paragraphs only. Scans require external text extraction. Dynamic extraction uses single-line sources and requires live evaluation. Calibration, hybrid matching, scoring, recommendations and user interfaces remain future work.
+
+## Phase 3.1 verification
+
+[Offline results and per-job analysis](docs/PHASE_03_1_LIVE_VERIFICATION_REPORT.md). Live Groq verification is pending. Use only synthetic jobs for verification. In a PowerShell session with GROQ_API_KEY already configured, run the following from the project root. A skipped test is insufficient to start the benchmark.
+
+```powershell
+if ([string]::IsNullOrWhiteSpace($env:GROQ_API_KEY)) { throw 'Configure GROQ_API_KEY first' }
+$env:CAREERLENS_LIVE='1'
+try {
+    .\.venv\Scripts\python.exe -m pytest -q tests/test_provider.py -k live_synthetic -rs --durations=1
+    if ($LASTEXITCODE) { throw 'Inspect the smoke test before benchmarking' }
+} finally { Remove-Item Env:CAREERLENS_LIVE }
+# After confirming one passed, run once
+.\.venv\Scripts\python.exe -m src.evaluate --mode dynamic
+```
+
+Inspect statuses and jobs for latency, rejection reasons, missing groups, returned token counts when available and any partial or failed jobs. Compare grounding_accuracy on matched groups with valid_source_rate on every prediction. The CLI defaults to curated.
+
+## Phase 3 extraction
+
+- `curated` is the default and preserves the 15-skill Phase 2 parser. No extraction key is needed.
+- `dynamic` sends eligible job lines to Groq and fails explicitly on missing credentials, provider errors or entirely invalid output.
+- `auto` tries dynamic extraction and reports curated fallback and its reason. A valid empty list is a successful extraction. Partial rejection generates warnings.
+
+Use a de-identified job document you are permitted to send externally. Check the job path before enabling either external mode. Resume text and embeddings stay local. Line filtering cannot identify every personal detail. The CLI and exported JSON can contain private data.
+
+Create a key in the [Groq console](https://console.groq.com/keys). Supply GROQ_API_KEY through a secret manager or a masked PowerShell prompt. The app reads process variables directly and does not load .env files. GROQ_MODEL is optional and must support [strict structured output](https://console.groq.com/docs/structured-outputs).
+
+```powershell
+$env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Groq key' -AsSecureString)).Password
+$env:GROQ_MODEL = 'openai/gpt-oss-20b'
+python -m src.cli --resume data/sample_resumes/ai_ml.pdf --job data/sample_job_descriptions/sample_job.txt --extraction-mode dynamic
+python -m src.cli --resume data/sample_resumes/ai_ml.pdf --job data/sample_job_descriptions/sample_job.txt --extraction-mode auto --format json
+# Offline extraction benchmark
+python -m src.evaluate --mode curated
+# Optional live synthetic benchmark and smoke test use provider quota
+python -m src.evaluate --mode dynamic
+$env:CAREERLENS_LIVE='1'
+python -m pytest -q tests/test_provider.py -k live_synthetic
+Remove-Item Env:CAREERLENS_LIVE, Env:GROQ_API_KEY
+```
+
+For programmatic use pass `config=AnalysisConfig(extraction_mode="auto")` to either analysis function. An optional `provider=` implements the protocol in src/provider.py. For job-only use call `src.extraction.extract_job(job_text, mode="curated")` to receive requirements and extraction metadata.
+
+Inspect `metadata.extraction` for requested_mode, method, provider, model, fallback, fallback_reason, warnings, by_priority, by_category and elapsed_ms. Each requirement adds category, duration, proficiency, skills, relationship, method, sources and limitation. Source offsets are zero-based and end-exclusive. Dynamic groups use one semantic query per group. Inspect the original sources before interpreting similar evidence.
+
+See the [Phase 3 report](docs/PHASE_03_IMPLEMENTATION_REPORT.md) for annotation rules, benchmark denominators and known limitations.
