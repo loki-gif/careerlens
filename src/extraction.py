@@ -3,7 +3,7 @@ import re
 from time import perf_counter
 
 from .config import MODES
-from .extraction_plan import code_for
+from .extraction_plan import code_for, uncovered
 from .dynamic_requirement_extraction import dynamic, source_lines
 from .provider import ExtractionError, Groq, Provider
 from .requirement_extraction import extract_requirements
@@ -51,11 +51,7 @@ def extract_job(job: str, mode="curated", provider: Provider | None = None, *, b
     if not meta.sections:
         meta.sections = dict.fromkeys(lines, "local")
     meta.sections = {str(k):v for k,v in meta.sections.items()}
-    covered = {s.start for r in items for s in r.sources}
-    meta.uncovered_lines = [i for i,s in lines.items() if s.start not in covered
-                            and not s.text.endswith(":")
-                            and not (i == 1 and re.search(r"\b(?:engineer|analyst|developer|scientist)$",s.text,re.I)
-                                     and len(lines)>1)]
+    meta.uncovered_lines = uncovered(lines, items)
     meta.accepted = len(items)
     meta.inadequate = (not items or all(r.category in ("SOFT_SKILL","OTHER") for r in items)
                        or (len(meta.uncovered_lines)>=6 and len(items)<=2))

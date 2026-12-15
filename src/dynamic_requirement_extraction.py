@@ -48,6 +48,53 @@ def concept(term):
     return normalize(value) if value else normalize(term)
 
 
+def identity(term):
+    """Reduce narrow wrappers only. The original source remains the task context."""
+    value = term.strip().removesuffix(".")
+    if re.search(r"\b(?:certified|certification|certificate|degree|compatible)\b", value, re.I):
+        return normalize(value)
+    # Retain unknown multi-word product names rather than guessing a head noun.
+    atom = r"([\w#+.-]+)"
+    for pattern in (
+        r"use " + atom + r"(?: to .+)?",
+        r"apply(?:ing)? " + atom + r" policies(?: to .+)?",
+        r"(?:basic|intermediate|advanced|expert) " + atom + r" knowledge(?: (?:for|of) .+)?",
+        r"(?:clear |effective )?(communication)(?: is essential)? during .+",
+        r"demonstrate (.+?) during .+",
+        r"(experience) required",
+    ):
+        match = re.fullmatch(pattern, value, re.I)
+        if match:
+            return normalize(match[1])
+    return concept(value)
+
+
+def task_context(text):
+    value = normalize(text).rstrip(".")
+    return value if re.match(
+        r"^(?:use|configure|deploy|troubleshoot|maintain|build|manage|monitor|apply|write|"
+        r"review|implement|design|operate|develop|support|track|diagnose|investigate|"
+        r"participate|document|inspect|test|automate|optimize|migrate|secure|audit)\b", value) else ""
+
+
+def relationship(terms, relation, text):
+    """Only repair an explicit binary expression with both operands supplied."""
+    if len(terms) == 1 and relation != "SINGLE":
+        parts = re.fullmatch(r"([\w+#.-]+) (and|or) ([\w+#.-]+)", terms[0], re.I)
+        if parts and re.fullmatch(r"(?:use |experience with |knowledge of )?" + re.escape(parts[0]) + r"\.?", text, re.I) and relation == ("ANY_OF" if parts[2].lower()=="or" else "ALL_OF"):
+            terms = [parts[1], parts[3]]
+    if len(terms) == 2 and relation == "SINGLE":
+        pair = re.fullmatch(r"(?:experience with |use |knowledge of )?" + re.escape(terms[0])
+                            + r" (and|or) " + re.escape(terms[1]) + r"\.?", text, re.I)
+        if pair:
+            relation = "ALL_OF" if pair[1].lower() == "and" else "ANY_OF"
+    if (relation == "SINGLE") != (len(terms) == 1):
+        raise ValueError("arity")
+    if len(set(map(normalize, terms))) != len(terms):
+        raise ValueError("duplicate members")
+    return terms, relation
+
+
 def classify(category, skills, duration):
     if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY"):
         return category
@@ -116,14 +163,17 @@ def validate(row, lines):
     if not isinstance(terms, list) or not terms or any(
             not isinstance(t, str) or not t.strip() or not re.search(r"\w", t) for t in terms):
         raise ValueError("terms")
-    if (relation == "SINGLE") != (len(terms) == 1):
-        raise ValueError("arity")
+    terms, relation = relationship(terms, relation, text)
     spans = [locate(t.strip(), text) for t in terms]
     examples = re.search(r"\b(?:such as|for example|e\.g\.)", text, re.I)
-    if examples and any(s and s.start() >= examples.start() for s in spans):
+    if not examples and re.search(r"\b(?:services|applications|tools|platforms|products),? including\b", text, re.I):
+        examples = re.search(r"\bincluding\b", text, re.I)
+    if examples and any(s and s.end() > examples.start() for s in spans):
         raise ValueError("illustrative example")
     if not all(spans):
         raise ValueError("ungrounded term")
+    if any(re.match(r"[- ]compatible\b", text[hit.end():], re.I) for hit in spans):
+        raise ValueError("compatibility is not identity")
     if any(a.end() > b.start() for a, b in zip(spans, spans[1:])):
         raise ValueError("overlapping terms")
     if len(terms) == 1 and re.search(r"\bor\b", text[:examples.start()] if examples else text, re.I):
@@ -134,10 +184,28 @@ def validate(row, lines):
         if bool(alternative) != (relation == "ANY_OF") or (
                 not alternative and not re.search(r"\band\b|including|,|&", between, re.I)):
             raise ValueError("unsupported relationship")
-    canonical = normalize if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY") or (category=="EXPERIENCE" and row["duration"] and any(t.endswith(" experience") for t in terms)) else concept
+    if relation == "ANY_OF" and re.search(r"\bor\b", text, re.I):
+        if any(re.fullmatch(r"\s*,\s*[\w.+#-]+\s*,?\s+or\s+", text[a.end():b.start()], re.I)
+               for a,b in zip(spans,spans[1:])):
+            raise ValueError("incomplete alternatives")
+        if len(re.findall(r"\bor\b", text, re.I)) != len(terms)-1 and "," not in between:
+            raise ValueError("incomplete alternatives")
+        if re.search(r"\bor\b", text[:spans[0].start()] + " " + text[spans[-1].end():], re.I):
+            raise ValueError("incomplete alternatives")
+    if relation == "ANY_OF" and any(re.search(r"\band\b|\bor\b", term, re.I) for term in terms):
+        raise ValueError("nested alternatives")
+    if relation == "ANY_OF" and re.search(r"\band\b", between, re.I):
+        raise ValueError("mixed relationship")
+    if len(terms) == 1 and re.fullmatch(r"[\w+#.-]+ and [\w+#.-]+", terms[0], re.I):
+        raise ValueError("unresolved compound")
+    if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY") or (
+            category == "EXPERIENCE" and row["duration"] and any(t.endswith(" experience") for t in terms)):
+        canonical = normalize
+    else:
+        canonical = identity
     skills = tuple(dict.fromkeys(canonical(t) for t in terms))
-    if len(skills) == 1:
-        relation = "SINGLE"
+    if len(skills) != len(terms):
+        raise ValueError("duplicate members")
     for field, pattern in (("duration", DURATION), ("proficiency", LEVEL)):
         value = row[field]
         if value is not None and (not isinstance(value, str) or not pattern.fullmatch(value)
@@ -171,6 +239,8 @@ def validate(row, lines):
     limitation = None
     if category in ("EDUCATION", "EXPERIENCE", "CERTIFICATION") or duration or proficiency or len(skills) > 1:
         limitation = "Similarity cannot verify credentials, duration, proficiency or group satisfaction."
+    if examples:
+        limitation = (limitation or "") + " Examples remain source context only."
     return JobRequirement("", label, source.priority, text, category, duration, proficiency,
                           skills, relation, "dynamic", (source,), limitation)
 
@@ -187,13 +257,14 @@ def dynamic(job, provider, warnings, *, meta=None, budget=None):
     merged = {}
     for item in sorted(valid, key=lambda r: r.sources[0].start):
         key = (tuple(sorted(item.skills)), item.relationship,
-               normalize(item.duration or ""), normalize(item.proficiency or ""))
+               normalize(item.duration or ""), normalize(item.proficiency or ""), task_context(item.source_text))
         if key not in merged:
             merged[key] = replace(item, id=f"R{len(merged)+1}")
             continue
         meta.duplicates += 1
         prev = merged[key]
         if prev.category != item.category:
+            meta.category_conflicts += 1
             warnings.append(f"{prev.id} category conflict, retained first category")
         priorities = {prev.priority, item.priority}
         if priorities == {Priority.REQUIRED, Priority.PREFERRED}:

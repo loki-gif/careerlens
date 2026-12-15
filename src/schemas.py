@@ -62,6 +62,16 @@ class Extraction:
     chunks: int = 0
     requests: int = 0
     corrective: int = 0
+    initial_accepted: int = 0
+    initial_uncovered: list[int] = field(default_factory=list)
+    recovered_lines: list[int] = field(default_factory=list)
+    recovered: int = 0
+    remaining_rejected: int = 0
+    category_conflicts: int = 0
+    semantic_requests: int = 0
+    omission_requests: int = 0
+    rejected_lines: list[int] = field(default_factory=list)
+    planned_processed: bool = False
     retries: int = 0
     deferrals: int = 0
     usage: dict[str, int] = field(default_factory=dict)

@@ -36,7 +36,9 @@ def attempt(job, mode, policy=RetryPolicy()):
             detail["status"] = "fallback"
         else:
             items = result
-            partial = meta.status == "PARTIAL_EXTRACTION" or any(w.startswith("Rejected provider row") for w in meta.warnings)
+            detail["retries"] = meta.retries
+            detail["corrections"] = meta.semantic_requests + meta.omission_requests
+            partial = meta.status == "PARTIAL_EXTRACTION"
             detail["status"] = "partial" if partial else "accepted"
     except RateLimited as exc:
         detail.update(status="deferred", error=str(exc))

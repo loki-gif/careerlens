@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 import re
 from time import monotonic
 
-from .rate_limits import recovery
+from .rate_limits import recovery as quota_delay
 from .provider import ExtractionError, Groq, RateLimited, RejectedResponse
 
 
@@ -14,6 +14,7 @@ class Budget:
     chunks: int = 16
     requests: int = 18
     retries: int = 2
+    corrections: int = 2
     wait: int = 30
     seconds: int = 150
     rows: int = 200
@@ -22,7 +23,7 @@ class Budget:
 
     def __post_init__(self):
         for key, n in vars(self).items():
-            if type(n) is not int or n < (0 if key in ("retries", "wait") else 1):
+            if type(n) is not int or n < (0 if key in ("retries", "wait", "corrections") else 1):
                 raise ValueError("Invalid extraction budget")
         if self.output_tokens > 65536:
             raise ValueError("Output exceeds default model limit")
@@ -81,6 +82,29 @@ def plan(lines, budget):
         yield batch
 
 
+def uncovered(lines, valid):
+    covered = {s.start for r in valid for s in r.sources}
+    return [i for i,s in lines.items() if s.start not in covered and not s.text.endswith(":")
+            and not (i == 1 and len(lines)>1 and re.search(
+                r"\b(?:engineer|analyst|developer|scientist)$",s.text,re.I))]
+
+
+def recovery_groups(lines, missing, rejected, states, budget):
+    for kind in ("semantic", "omission"):
+        eligible = {}
+        for i in missing:
+            if (i in rejected) != (kind == "semantic") or states[i] not in ("processed","rejected"):
+                continue
+            s = lines[i]
+            if i in rejected or re.search(
+                    r"\b(?:must|required|preferred|experience|years?|degree|graduate[s]?|proficient)\b"
+                    r"|^(?:use|manage|build|monitor|review|support|configure|deploy|maintain|"
+                    r"troubleshoot|inspect|share|design|implement|write|develop|test|apply)\b",s.text,re.I):
+                eligible[i] = s
+        for batch in plan(eligible, replace(budget, chars=min(900,budget.chars),units=min(10,budget.units))):
+            yield kind, batch
+
+
 def process(lines, provider, meta, validate, budget):
     start = monotonic()
     queue = list(plan(lines, budget))
@@ -89,24 +113,53 @@ def process(lines, provider, meta, validate, budget):
     real = isinstance(provider, Groq)
     original = provider.policy if real else None
     all_events = []
-    while queue:
-        groups = queue.pop(0)
+    rejected = []
+    recovery = False
+    kind = "initial"
+    while True:
+        if not queue:
+            if recovery:
+                break
+            meta.initial_accepted = len(valid)
+            meta.initial_uncovered = uncovered(lines, valid)
+            meta.planned_processed = all(s in ("processed","rejected") for s in states.values())
+            if stopped or (not valid and not rejected):
+                break
+            queue = list(recovery_groups(lines, meta.initial_uncovered, rejected, states, budget))
+            if not queue:
+                break
+            recovery = True
+        if recovery:
+            if stopped or meta.semantic_requests + meta.omission_requests >= budget.corrections:
+                for _, pending in queue:
+                    for group in pending:
+                        states.update(dict.fromkeys(group, "unprocessed"))
+                break
+            kind, groups = queue.pop(0)
+        else:
+            groups = queue.pop(0)
         keys = [i for group in groups for i in group]
         chunk = {i: lines[i] for i in keys}
         tick = monotonic()
         info = dict(provider=str(meta.provider), model=str(meta.model), first_line=keys[0], last_line=keys[-1], chunk=meta.chunks+1)
+        info["phase"] = kind
         meta.diagnostics.append(info)
         if (stopped or meta.chunks >= budget.chunks or meta.requests >= budget.requests
                 or tick-start >= budget.seconds or len(valid)+meta.rejected >= budget.rows
                 or sum(len(s.text)+1 for s in chunk.values()) > budget.chars):
             last = last or ExtractionError("Extraction budget exceeded")
             info.update(code=code_for(last) if stopped else "EXTRACTION_LIMIT_EXCEEDED", status="unprocessed")
+            if recovery:
+                states.update(dict.fromkeys(keys, "unprocessed"))
             if isinstance(last,RateLimited):
                 states.update(dict.fromkeys(keys,"deferred"))
                 info["status"]="deferred"
             continue
         meta.chunks += 1
+        meta.semantic_requests += int(kind == "semantic")
+        meta.omission_requests += int(kind == "omission")
         if real:
+            provider.correction = recovery
             provider.policy = replace(original, max_retries=min(original.max_retries,
                 budget.requests-meta.requests-1, budget.retries-meta.retries),
                 budget=min(original.budget, max(0, budget.wait-waited)))
@@ -127,10 +180,18 @@ def process(lines, provider, meta, validate, budget):
                 try:
                     item = validate(row, chunk)
                 except ValueError as exc:
-                    meta.warnings.append(f"Rejected provider row {i}: {exc}")
+                    reason = str(exc)
+                    if reason == "arity":
+                        reason += f" ({row['relationship']}, {len(row['skills'])} members)"
+                    if isinstance(row, dict) and type(row.get("line")) is int and row["line"] in chunk:
+                        reason += f" on line {row['line']}"
+                    meta.warnings.append(f"Rejected provider row {i}: {reason}")
+                    if isinstance(row, dict) and type(row.get("line")) is int and row["line"] in chunk:
+                        rejected.append(row["line"])
                     meta.rejected += 1
                     continue
                 if row["category"] != item.category:
+                    meta.category_conflicts += 1
                     meta.warnings.append(f"Resolved category conflict on provider row {i}")
                 if row["priority"] != item.priority:
                     meta.warnings.append(f"Source priority overrides provider row {i}")
@@ -147,7 +208,9 @@ def process(lines, provider, meta, validate, budget):
             info["code"] = code
             info["retryable"] = code in ("PROVIDER_TIMEOUT","PROVIDER_UNAVAILABLE","RATE_LIMIT")
             status = "failed"
-            if code == "PROVIDER_OUTPUT_TRUNCATED" and len(groups)>1:
+            if code == "REQUIREMENT_GROUNDING_REJECTED":
+                status = "rejected"
+            if code == "PROVIDER_OUTPUT_TRUNCATED" and len(groups)>1 and not recovery:
                 mid = len(groups)//2
                 queue[:0] = [groups[:mid],groups[mid:]]
                 meta.corrective += 1
@@ -167,12 +230,13 @@ def process(lines, provider, meta, validate, budget):
             if real:
                 provider.policy, provider.deadline = original, None
                 provider.line_priorities = {}
+                provider.correction = False
                 for k,n in provider.usage.items():
                     meta.usage[k] = meta.usage.get(k,0)+n
                     info[k] = n
             if events:
                 headers = events[-1].get("limits", {})
-                if queue and status == "processed" and (recovery(headers)>0 or
+                if (queue or (not recovery and (valid or rejected) and uncovered(lines, valid))) and (quota_delay(headers)>0 or
                         headers.get("remaining_requests")==0 or headers.get("remaining_tokens")==0):
                     stopped = True
                     last = RateLimited("Groq rate limit")
@@ -182,14 +246,24 @@ def process(lines, provider, meta, validate, budget):
                     if key in events[-1]:
                         info["http" if key=="status" else key] = events[-1][key]
             info.update(status=status, ms=round((monotonic()-tick)*1000,2), attempts=len(events))
-            states.update(dict.fromkeys(keys,status))
+            if recovery:
+                successes = {r.sources[0].start for r in valid}
+                for key in keys:
+                    states[key] = "processed" if chunk[key].start in successes else "failed"
+            else:
+                states.update(dict.fromkeys(keys,status))
+    meta.rejected_lines = sorted(set(rejected))
+    missing = uncovered(lines, valid)
+    meta.recovered_lines = sorted(set(meta.initial_uncovered) - set(missing))
+    meta.recovered = len(valid) - meta.initial_accepted
+    meta.remaining_rejected = meta.rejected - len(set(rejected) & set(meta.recovered_lines))
     if real:
         provider.events, provider.usage = all_events, meta.usage
     meta.sections = {str(n): state for n, state in states.items()}
     if last and not valid and any(s!="processed" for s in meta.sections.values()):
         last.diagnostics = meta.diagnostics
         raise last
-    if meta.rejected or any(s!="processed" for s in meta.sections.values()):
+    if meta.remaining_rejected or any(s!="processed" for s in meta.sections.values()):
         meta.status = "PARTIAL_EXTRACTION"
         meta.warnings.insert(0, "Extraction partial. Review failed lines and rejected rows before relying on alignment.")
     else:

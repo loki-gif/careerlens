@@ -556,6 +556,11 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Category Conflicts
+             * @default 0
+             */
+            category_conflicts: number;
+            /**
              * Chunks
              * @default 0
              */
@@ -597,19 +602,50 @@ export interface components {
              */
             inadequate: boolean;
             /**
+             * Initial Accepted
+             * @default 0
+             */
+            initial_accepted: number;
+            /** Initial Uncovered */
+            initial_uncovered?: number[];
+            /**
              * Method
              * @default curated
              */
             method: string;
             /** Model */
             model?: string | null;
+            /**
+             * Omission Requests
+             * @default 0
+             */
+            omission_requests: number;
+            /**
+             * Planned Processed
+             * @default false
+             */
+            planned_processed: boolean;
             /** Provider */
             provider?: string | null;
+            /**
+             * Recovered
+             * @default 0
+             */
+            recovered: number;
+            /** Recovered Lines */
+            recovered_lines?: number[];
             /**
              * Rejected
              * @default 0
              */
             rejected: number;
+            /** Rejected Lines */
+            rejected_lines?: number[];
+            /**
+             * Remaining Rejected
+             * @default 0
+             */
+            remaining_rejected: number;
             /** Requested Mode */
             requested_mode: string;
             /**
@@ -626,6 +662,11 @@ export interface components {
             sections?: {
                 [key: string]: string;
             };
+            /**
+             * Semantic Requests
+             * @default 0
+             */
+            semantic_requests: number;
             /**
              * Status
              * @default LIMITED_VOCABULARY

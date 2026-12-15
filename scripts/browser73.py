@@ -12,7 +12,7 @@ import sys
 from time import perf_counter, sleep
 from urllib.request import build_opener, ProxyHandler
 
-OUT=Path("outputs/phase73")
+OUT=Path("outputs/phase74")
 FIXTURES=OUT/"fixtures"
 HOST="127.0.0.1"
 
@@ -103,7 +103,10 @@ def serve(args):
                 raise RejectedResponse("Malformed provider response")
             if "SLOW" in lines.values():
                 sleep(2)
-            return Scripted(labels).extract(lines)
+            payload = Scripted(labels).extract(lines)
+            if "CORRECTION LAB Engineer" in lines.values():
+                payload["requirements"][0]["relationship"] = "ANY_OF"
+            return payload
 
         def generate(self,ctx):
             record("rag")
@@ -162,6 +165,9 @@ def launch(args):
     env=dict(os.environ,HF_HUB_OFFLINE="1",VITE_API_URL=f"http://{HOST}:{args.api}")
     if args.mode!="live":
         env.pop("GROQ_API_KEY",None)
+    if args.mode == "live":
+        from .evaluate74 import identities
+        env["CAREERLENS_FIXTURES"] = json.dumps(identities())
     results={}
     http=build_opener(ProxyHandler({}))
     with ExitStack() as stack:
@@ -191,16 +197,8 @@ def launch(args):
 
 
 def summarize():
-    if (OUT/"live/short.json").exists():
-        from .phase73_cases import cases
-        from .evaluate73 import compare,summary
-        for _,key,(job,labels) in list(cases())[:2]:
-            source=OUT/"live"/(key+".json")
-            if source.exists():
-                data=json.loads(source.read_text(encoding="utf8"))
-                status="partial" if data["extraction"]["status"]=="PARTIAL_EXTRACTION" else "processed"
-                result=summary([dict(status=status,counts=compare(job,labels,data["requirements"]))])
-                (OUT/"live"/(key+"-metrics.json")).write_text(json.dumps(result,indent=2))
+    from .evaluate74 import replay
+    replay()
     for path in (OUT/"performance").glob("*.jsonl"):
         groups=defaultdict(list)
         for line in path.read_text().splitlines():
@@ -233,5 +231,7 @@ if __name__=="__main__":
     elif args.serve:
         serve(args)
     else:
-        launch(args)
-        summarize()
+        try:
+            launch(args)
+        finally:
+            summarize()

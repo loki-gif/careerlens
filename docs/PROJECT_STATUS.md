@@ -1,5 +1,17 @@
 # CareerLens status | 15 December 2026
 
+## Phase 7.4 | Closed, implemented and live evaluated
+
+[Results, methods and commands](PHASE_07_4_EXTRACTION_SEMANTIC_RELIABILITY_REPORT.md)
+
+**Implemented** — Correct coordinate handling, separate span and support checks, one-to-one exact and canonical evaluation, source-aware merging, conservative binary repairs, bounded corrective batches and independently tracked live workflows.
+
+**Verified** — 471 offline Python tests, two cached integrations and 37 frontend tests. Controlled Edge recovery, three local browsers, 38 regression descriptions and 12 new synthetic descriptions. The user ran live job-v4 extraction and RAG. Offline replay confirmed 8/8 short groups, partial long extraction (12 strict and 13 canonical matches of 28 expected) and two validated recommendations with one exact eligible highlight.
+
+**Unresolved** — Canonical recall stayed at 46.43% and F1 declined to 50.98%. Compound logic, missing illustrative parent categories and inconsistent wording remain open. Independent live holdout and scaling evaluations are pending. The 12-role scripted evaluation measures preservation only.
+
+**Proposed Phase 8.1** — Expand local extraction with a versioned occupational taxonomy, technology aliases, deterministic phrase matching and source-aware parsing of relationships and illustrative lists. Reconcile candidates with optional LLM enrichment. Defer editable review to a subsequent subphase. No Phase 8 implementation has started. Earlier entries are historical.
+
 ## Phase 7.3 | Local verification
 
 **Completed** — Bounded extraction, explicit incomplete results, evidence attribution fixes, contract checks, recovery UI and synthetic browser automation.

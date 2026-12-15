@@ -1,5 +1,11 @@
 # CareerLens
 
+## Phase 7.4 | Implemented and live evaluated
+
+[Semantic reliability report](docs/PHASE_07_4_EXTRACTION_SEMANTIC_RELIABILITY_REPORT.md) · [Run and replay](docs/FULL_STACK_TESTING_GUIDE.md)
+
+Run `python -m scripts.evaluate74 --report-only` to rebuild the summary from local checkpoints without provider calls. Live short extraction and the recommendation smoke passed. Long extraction remained partial. Strict F1 rose from 16.33% to 47.06%, while canonical F1 fell from 53.06% to 50.98%. Independent live holdout evaluation is pending.
+
 ## Phase 7.3 | Local verification
 
 [Full-stack results](docs/PHASE_07_3_FULL_STACK_VERIFICATION_REPORT.md) · [Run locally](docs/FULL_STACK_TESTING_GUIDE.md) · [Extraction limits](docs/EXTRACTION_RELIABILITY.md) · [Evidence labels](docs/EVIDENCE_QUALITY_GUIDE.md)

@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
-const out = "../outputs/phase73/",
+const out = "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -22,13 +22,14 @@ const log = (name, ms) =>
     JSON.stringify([name, ms]) + "\n",
   );
 const matrix = {},
-  results = out + "reports/" + mode + "-browser.json";
+  results = out + "reports/" + mode + (mode === "live" ? "-" + permission : "") + "-browser.json";
 const save = () => writeFileSync(results, JSON.stringify(matrix, null, 2));
 let failures = 0;
 for (const channel of mode === "local"
   ? ["msedge", "chrome", "firefox"]
   : ["msedge"]) {
   const entry = (matrix[channel] = { steps: [], axe: {} });
+  if (mode === "live") entry.identity = JSON.parse(process.env.CAREERLENS_FIXTURES);
   let browser;
   try {
     browser =
@@ -134,6 +135,10 @@ for (const channel of mode === "local"
     log(stage, performance.now() - start);
     if (mode === "controlled")
       entry[stage] = {
+        initial: data.metadata.extraction.initial_accepted,
+        recovered: data.metadata.extraction.recovered_lines,
+        rejected: data.metadata.extraction.remaining_rejected,
+        uncovered: data.metadata.extraction.uncovered_lines,
         chunks: data.metadata.extraction.chunks,
         requests: data.metadata.extraction.requests,
         diagnostics: data.metadata.extraction.diagnostics,
@@ -219,7 +224,7 @@ for (const channel of mode === "local"
       }
       assert.equal(calls("rag"), n);
     }
-    await preview();
+    const approved = await preview();
     const dialog = page.getByRole("dialog");
     assert.equal(await dialog.getByRole("checkbox").isChecked(), false);
     await dialog.getByRole("checkbox").check();
@@ -251,6 +256,24 @@ for (const channel of mode === "local"
       assert.ok(r.recommendations.length > 0);
     }
     entry.generation = {
+      mode: r.actual_mode,
+      model: r.model,
+      fallback: r.fallback,
+      reasons: r.abstentions.map((v) => v.code),
+      review: r.recommendations.map((item) => {
+        const ctx = approved.contexts.find((c) => c.requirement_id === item.requirement_id);
+        const eligible = ctx?.eligible_highlight_ids || [];
+        const matches = item.suggested_bullet == null ? null :
+          ctx?.evidence.some((e) => eligible.includes(e.id) &&
+            item.evidence_refs.includes(e.id) && e.text === item.suggested_bullet);
+        assert.ok(matches === null || matches === true);
+        return {
+          id: item.id, requirement: item.requirement_id, category: item.category,
+          evidence: item.evidence_refs, guidance: item.guidance_refs,
+          validation: item.validation, highlight_allowed: eligible.length > 0,
+          highlight_matches: matches,
+        };
+      }),
       accepted: r.recommendations.length,
       abstained: r.abstentions.length,
       requests: r.requests,
@@ -327,6 +350,7 @@ for (const channel of mode === "local"
           writeFileSync(
             out + "live/" + key + ".json",
             JSON.stringify({
+              identity: JSON.parse(process.env.CAREERLENS_FIXTURES)[key],
               extraction: a.metadata.extraction,
               requirements: a.results.map((v) => v.requirement),
             }),
@@ -336,12 +360,13 @@ for (const channel of mode === "local"
           if (key === "short") await wait(12000);
         }
       } else if (permission === "resume") {
+        stage = "resume";
         await form("lab.txt", "role.txt");
         const a = await submit();
         await advice(a, true);
         writeFileSync(
           out + "live/resume.json",
-          JSON.stringify(entry.generation),
+          JSON.stringify({ ...entry.generation, identity: JSON.parse(process.env.CAREERLENS_FIXTURES).resume }),
         );
         await remove(a);
         check("live RAG");
@@ -357,12 +382,12 @@ for (const channel of mode === "local"
       await shot(stage);
       await remove(local);
       check(stage);
-      for (const key of ["short", "devops", "partial"]) {
+      for (const key of ["short", "devops", "recovery", "partial"]) {
         stage = key;
         const source =
           key === "partial"
             ? job("devops").replace("Use ArgoCD", "FAIL SECTION\nUse ArgoCD")
-            : job(key);
+            : key === "recovery" ? job("devops").replace("Junior DevOps Engineer", "CORRECTION LAB Engineer") : job(key);
         await form("group.txt", source, true);
         const a = await submit();
         assert.equal(a.metadata.extraction.method, "dynamic");
@@ -376,7 +401,16 @@ for (const channel of mode === "local"
             .first()
             .click();
           await shot("quality");
-        } else if (key === "devops") {
+        } else if (key === "devops" || key === "recovery") {
+          const argo = a.results.filter((r) => r.requirement.skills.includes("argocd"));
+          assert.equal(argo.length, 1);
+          assert.equal(argo[0].requirement.sources.length, 2);
+          if (key === "recovery") {
+            assert.equal(a.metadata.extraction.semantic_requests, 1);
+            assert.equal(a.metadata.extraction.recovered, 1);
+            await page.getByText("Processing details and limitations").first().click();
+            await page.getByText(/recovered rows 1/).first().waitFor();
+          }
           assert.equal(a.results.length, 28);
           assert.equal(
             a.metadata.extraction.status,

@@ -114,6 +114,7 @@ const preview = {
   ],
 };
 const item = {
+  id: "advice-1",
   title: "Actual advice",
   validation: "VALIDATED",
   suggested_bullet: "Built Bee.",

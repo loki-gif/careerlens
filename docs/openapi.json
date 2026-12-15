@@ -912,6 +912,11 @@
             "title": "By Priority",
             "type": "object"
           },
+          "category_conflicts": {
+            "default": 0,
+            "title": "Category Conflicts",
+            "type": "integer"
+          },
           "chunks": {
             "default": 0,
             "title": "Chunks",
@@ -981,6 +986,18 @@
             "title": "Inadequate",
             "type": "boolean"
           },
+          "initial_accepted": {
+            "default": 0,
+            "title": "Initial Accepted",
+            "type": "integer"
+          },
+          "initial_uncovered": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Initial Uncovered",
+            "type": "array"
+          },
           "method": {
             "default": "curated",
             "title": "Method",
@@ -997,6 +1014,16 @@
             ],
             "title": "Model"
           },
+          "omission_requests": {
+            "default": 0,
+            "title": "Omission Requests",
+            "type": "integer"
+          },
+          "planned_processed": {
+            "default": false,
+            "title": "Planned Processed",
+            "type": "boolean"
+          },
           "provider": {
             "anyOf": [
               {
@@ -1008,9 +1035,33 @@
             ],
             "title": "Provider"
           },
+          "recovered": {
+            "default": 0,
+            "title": "Recovered",
+            "type": "integer"
+          },
+          "recovered_lines": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Recovered Lines",
+            "type": "array"
+          },
           "rejected": {
             "default": 0,
             "title": "Rejected",
+            "type": "integer"
+          },
+          "rejected_lines": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Rejected Lines",
+            "type": "array"
+          },
+          "remaining_rejected": {
+            "default": 0,
+            "title": "Remaining Rejected",
             "type": "integer"
           },
           "requested_mode": {
@@ -1033,6 +1084,11 @@
             },
             "title": "Sections",
             "type": "object"
+          },
+          "semantic_requests": {
+            "default": 0,
+            "title": "Semantic Requests",
+            "type": "integer"
           },
           "status": {
             "default": "LIMITED_VOCABULARY",

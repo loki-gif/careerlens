@@ -63,7 +63,7 @@ def evaluate():
 
 if __name__=="__main__":
     result=evaluate()
-    folder = Path("outputs/phase73/evidence-quality")
+    folder = Path("outputs/phase74/evidence-quality")
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "results.json").write_text(json.dumps(result,indent=2))
     print(result["agreement"],result["errors"])

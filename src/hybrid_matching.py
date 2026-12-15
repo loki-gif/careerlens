@@ -84,14 +84,21 @@ def aggregate(relation, members):
 def hybrid_match(requirements, records, config, model=None):
     records = list(dict.fromkeys(records))
     groups = [r.skills or ((r.text,) if r.relationship == "SINGLE" else ()) for r in requirements]
-    queries = list(dict.fromkeys(term for terms in groups for term in terms))
+    # A duty can contain a narrow exact identity. Keep the action for semantic retrieval.
+    def query(req, term):
+        if req.method == "dynamic" and req.category == "RESPONSIBILITY" and req.source_text:
+            return req.source_text
+        return term
+
+    queries = list(dict.fromkeys(query(req, term) for req, terms in zip(requirements, groups)
+                                 for term in terms))
     matrix = {}
     if queries and records:
         matcher = SemanticMatcher(config=config, model=model)
         matrix = dict(zip(queries, matcher.matrix(queries, [r.evidence for r in records]), strict=True))
     results = []
     for req, terms in zip(requirements, groups, strict=True):
-        members = [member_result(t, req, records, matrix.get(t, []), config) for t in terms]
+        members = [member_result(t, req, records, matrix.get(query(req, t), []), config) for t in terms]
         outcome, reason = aggregate(req.relationship, members)
         results.append(RequirementResult(req, [], members, outcome, reason))
     return results

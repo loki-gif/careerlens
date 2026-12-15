@@ -1,5 +1,11 @@
 # CareerLens local API v1
 
+## Phase 7.4 additions
+
+metadata.extraction adds initial_accepted (validated rows before recovery and merging), initial_uncovered, recovered_lines, recovered (validated corrective rows), remaining_rejected, category_conflicts, semantic_requests, omission_requests, rejected_lines and planned_processed. Accepted is still the final unique group count. Rejected includes all attempts. Remaining rejections subtract at most one original rejection per recovered line. Corrective counts length splits. Retries count transport retries. Requests includes transport attempts. Diagnostics phase identifies initial, semantic or omission batches. Global line numbers start at one.
+
+Source positions are zero-based Unicode code-point offsets in the exact decoded text received by the extractor. End is exclusive. Browser multipart text fields normalize newlines to CRLF. File inputs follow their own decoder. JavaScript UTF-16 string indexes may differ after characters outside the BMP. Never infer complete coverage from planned_processed. Source text retains the original duty when skills contains narrower identities.
+
 ## Phase 7.3 | Local verification
 
 API v1 adds extraction scope, counts, usage and per-batch diagnostics under metadata.extraction. See [fields and failure codes](EXTRACTION_RELIABILITY.md). Line keys are strings. A successful analysis can contain PARTIAL_EXTRACTION. Read method and fallback before interpreting scores. Null alignment must remain distinct from zero. Configuration reports setup separately from connectivity and consent. Regenerate frontend/src/schema.ts with npm.cmd run generate from frontend.

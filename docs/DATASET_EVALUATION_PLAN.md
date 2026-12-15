@@ -1,5 +1,11 @@
 # External evaluation plan
 
+## Phase 7.4 frozen evaluation
+
+Use `python -m scripts.evaluate74` for the reused 38 jobs. The two previously inspected DevOps fixtures belong to development. Run `python -m scripts.evaluate74 --holdout` for the separate 12-role annotated split. The latter has 108 gold groups, no length padding and recurring annotation structures. Its initial fingerprint is in outputs/phase74/holdout/freeze.json. Do not tune on its results and claim independent verification.
+
+Use `python -m scripts.evaluate74 --report-only` for checkpoint discovery. See [metric definitions and interpretation](PHASE_07_4_EXTRACTION_SEMANTIC_RELIABILITY_REPORT.md). Keep scripted preservation, curated extraction, historical live replay and new authorized provider runs separate.
+
 ## Phase 7.3 | Local verification
 
 Use scripts.phase73_cases with scripts.evaluate73 for 38 synthetic jobs and scripts.quality73 for 25 classifier cases. Role splits share templates. Scripted labels measure pipeline preservation. Keep live and independently annotated results separate. [Denominators and measurements](PHASE_07_3_FULL_STACK_VERIFICATION_REPORT.md).

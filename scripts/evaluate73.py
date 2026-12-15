@@ -6,8 +6,9 @@ from pathlib import Path
 from src.extraction import extract_job
 from src.provider import ExtractionError
 from .phase73_cases import Scripted, cases
+from .grounding import audit
 
-ROOT=Path("outputs/phase73/extraction")
+ROOT=Path("outputs/phase74/regression")
 
 
 def compare(job, labels, requirements):
@@ -19,9 +20,11 @@ def compare(job, labels, requirements):
     count=Counter(expected=len(gold),returned=len(requirements),correct=len(common),
                   duplicates=len(requirements)-len(predicted),unmatched=len(predicted.keys()-gold.keys()))
     for item in requirements:
-        grounded = bool(item["sources"]) and all(job[s["start"]:s["end"]]==s["text"] for s in item["sources"])
-        count["grounded"] += grounded
-        count["unsupported"] += not grounded
+        checks = audit(job, item)
+        count["grounded"] += checks["valid_span"]
+        count["unsupported"] += not checks["supported"]
+        count["invalid_span"] += not checks["valid_span"]
+        count["supported"] += checks["supported"]
     for k,v in gold.items():
         actual=predicted.get(k,{})
         for prop in ("priority","category","duration","proficiency"):

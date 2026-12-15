@@ -1,4 +1,14 @@
-# Extraction reliability | Phase 7.3
+# Extraction reliability | Phase 7.4
+
+## Semantic validation and recovery
+
+The job-v4 prompt retains the strict closed schema. It requests ordered verbatim members and explicit arity. A binary expression can be repaired only when both operands are supplied, the connector is explicit and the statement matches a narrow form. Missing members, overlapping terms, uncertain lists, compatibility claims and example-only technologies require rejection or review. Broad illustrative lists stay in the source. Explicit subskills such as SQL capabilities may still form an ALL_OF group.
+
+Canonicalization runs after grounding. Limited wrappers around named tools and proficiency are separated from the original duty. Duration, proficiency, group logic and distinct action contexts remain in extraction identity. Equivalent occurrences keep source order and all references. Conflicts retain the first category with a warning. Source priority takes precedence. Existing scoring may still consolidate overlapping skill-level contributions. No new scoring policy was introduced.
+
+After the initial pass, up to two small corrective batches target rejected lines without an accepted reference first, then likely omissions. Each targets at most 900 planned characters and 10 complexity units subject to indivisible blocks and the existing global caps. Only eligible statements are reused. Priorities retain global IDs. Recovery uses the same validation. A wholly empty response without identifiable rejected lines does not trigger resubmission. Failed recovery preserves a partial result. No recursive semantic correction. The browser deadline is 240 seconds and the backend scheduling budget remains 150 seconds.
+
+See the [verification report](PHASE_07_4_EXTRACTION_SEMANTIC_RELIABILITY_REPORT.md) for the separate historical failure and replay results. The original Phase 7.3 design follows.
 
 ## What failed
 

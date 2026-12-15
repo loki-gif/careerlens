@@ -107,7 +107,7 @@ def reliability(state):
     total = len(state["rows"])
     return dict(successful=done, failed=failed, deferred=total-done-failed,
                 completion_rate=round(done / total, 5), attempts=len(events),
-                retries=sum(max(0, len(d.get("events", []))-1) for d in history),
+                retries=sum(d.get("retries", max(0, len(d.get("events", []))-1)) for d in history),
                 rate_limit_failures=sum(r["status"] == "deferred" for r in rows),
                 rate_limit_deferrals_total=sum(r["status"] == "deferred" for r in history),
                 http_429=sum(e.get("status") == 429 for e in events),

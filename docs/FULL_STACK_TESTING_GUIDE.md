@@ -13,7 +13,7 @@ Open http://127.0.0.1:5173/ and check http://127.0.0.1:8000/health. Configuratio
 
 ## Verification sequence
 
-Use a separate PowerShell session without provider credentials. Archive previous phase73 output privately before repeating. The scripts overwrite current summaries and append timing samples. Unit tests isolate rules. Integration tests connect components such as MiniLM and retrieval. End-to-end tests drive a browser through React and HTTP into FastAPI, checking both responses and rendered state. A mock supplies deterministic provider responses without a network request.
+Use a separate PowerShell session without provider credentials. Archive previous phase74 output privately before repeating. The scripts overwrite current summaries and append timing samples. Unit tests isolate rules. Integration tests connect components such as MiniLM and retrieval. End-to-end tests drive a browser through React and HTTP into FastAPI, checking both responses and rendered state. A mock supplies deterministic provider responses without a network request.
 
 ~~~powershell
 .\.venv\Scripts\Activate.ps1
@@ -27,6 +27,8 @@ python -m pytest -q -m integration --tb=short
 python -m backend.smoke
 python -m scripts.quality73
 python -m scripts.evaluate73
+python -m scripts.evaluate74
+python -m scripts.evaluate74 --holdout
 Push-Location frontend
 npm.cmd run generate
 npm.cmd run typecheck
@@ -42,12 +44,14 @@ python -m scripts.browser73 --report-only
 The harness owns ports 8173 and 5273. Stop other Vite runs first. Override both with --api and --web if needed. Install missing Firefox with `npx.cmd playwright-core install firefox` from frontend. Review reports/*-browser.json for skipped engines. Controlled runs use Edge with scripted responses, malformed rows, delays and a short expiry. Local mode builds synthetic lab and role files, scans and encrypted PDFs. The legacy smoke expects default servers. Preserve old screenshots by running this from frontend with the default servers active.
 
 ~~~powershell
-(Get-Content -Raw smoke.mjs).Replace('outputs/phase72/','outputs/phase73/reports/') | node --input-type=module -
+(Get-Content -Raw smoke.mjs).Replace('outputs/phase72/','outputs/phase74/reports/') | node --input-type=module -
 ~~~
 
-Inspect outputs/phase73/screenshots, reports, performance and failure traces privately. Browser traces can include request bodies. Only use synthetic documents. A failed attempt may leave an old trace or failure image even after a pass. The JSON status is authoritative for the latest run. Report-only rebuilds timing and available extraction summaries from checkpoints without contacting providers.
+Inspect outputs/phase74/screenshots, reports, performance and failure traces privately. Browser traces can include request bodies. Only use synthetic documents. A failed attempt may leave an old trace or failure image even after a pass. The JSON status is authoritative for the latest run. Report-only rebuilds timing and available extraction summaries from checkpoints without contacting providers.
 
-## Optional live tests | unexecuted
+## Optional live tests | Phase 7.4 development workflows completed
+
+The saved job and resume smoke results are sufficient for closure. Use report-only replay for verification. A new external run requires fresh authorization for its scope.
 
 First obtain explicit permission for each data class. Configure GROQ_API_KEY securely in the backend parent session only. Never put it in VITE variables, command history or commits. Verify quota and inspect scripts/phase73_cases.py and generated fixtures. Run only the separately authorized command. Stop if quota, grounding or privacy checks fail. Keep prior live files in a private archive. The harness refuses to replace existing checkpoints.
 
@@ -61,4 +65,4 @@ $env:CAREERLENS_LIVE='0'
 python -m scripts.browser73 --report-only
 ~~~
 
-The browser harness limits logical live calls and checks fixture content. Transport retry attempts can exceed logical calls. Resume mode exercises a preview and explicit approval. Job permission alone never authorizes resume processing. Inspect live/*.json and reports/live-browser.json after each session. Archive the browser summary before another live mode. A separate live length sweep is pending. Do not extrapolate from the controlled bands.
+The browser harness limits logical live calls and checks fixture content. Transport retry attempts can exceed logical calls. Resume mode exercises a preview and explicit approval. Job permission alone never authorizes resume processing. Inspect live/*.json and reports/live-job-browser.json or reports/live-resume-browser.json after each session. The two permission scopes have independent summaries. A separate live length sweep is pending. Do not extrapolate from the controlled bands.

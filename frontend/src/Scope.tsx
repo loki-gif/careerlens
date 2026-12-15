@@ -70,6 +70,18 @@ export function Scope({ a }: { a: Report }) {
           {e.chunks} chunks · {e.requests} requests · {e.rejected} rejected rows
           · {e.duplicates} merged duplicates · {e.retries} retries
         </p>
+        {e.method === "dynamic" && (
+          <p>
+            Initial accepted rows {e.initial_accepted} · recovered rows {e.recovered}
+            {" "}· unresolved rejections {e.remaining_rejected} · category conflicts {e.category_conflicts}
+            <br />
+            Truncation splits {e.corrective} · correction batches {e.semantic_requests}
+            {" "}· omission batches {e.omission_requests}
+            <br />
+            Original batches processed {e.planned_processed ? "yes" : "no"}
+            {" "}· recovered lines {e.recovered_lines?.join(", ") || "none"}
+          </p>
+        )}
         {!!e.uncovered_lines?.length && (
           <p>
             Possible omissions · no accepted source on eligible job lines{" "}
