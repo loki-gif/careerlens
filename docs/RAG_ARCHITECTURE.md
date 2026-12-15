@@ -1,5 +1,9 @@
 # How CareerLens builds evidence-grounded recommendations
 
+## Phase 7.3 | Local verification
+
+Partial extraction limits recommendation scope to accepted requirements. Postal address detection extends the sensitive-context guard. Treat all filters as heuristics. Controlled Edge replay returns local selections through the provider interface and tests authorization and references. Real generation is pending separate permission. [Verification guide](FULL_STACK_TESTING_GUIDE.md).
+
 Retrieval-augmented generation (RAG) means finding relevant source material before asking a model to produce an answer. In CareerLens a model can generate a small structured plan. The application checks the plan and assembles advice from approved passages. The default workflow has generation switched off.
 
 ## Follow a requirement through the system

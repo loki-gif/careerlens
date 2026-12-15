@@ -1,5 +1,11 @@
 # CareerLens
 
+## Phase 7.3 | Local verification
+
+[Full-stack results](docs/PHASE_07_3_FULL_STACK_VERIFICATION_REPORT.md) · [Run locally](docs/FULL_STACK_TESTING_GUIDE.md) · [Extraction limits](docs/EXTRACTION_RELIABILITY.md) · [Evidence labels](docs/EVIDENCE_QUALITY_GUIDE.md)
+
+Review the extracted job requirements first. Local mode recognizes 15 skills. Dynamic mode processes eligible job statements in bounded requests with permission. Partial reports cover accepted requirements only. External recommendations require separate preview approval. Live provider verification is pending.
+
 ## Phase 7.2 browser workspace
 
 Use the [React quickstart](frontend/README.md) to start both local servers. Open http://127.0.0.1:5173 and select a resume plus either a pasted job description or a job file. The local defaults need no provider key. Review alignment alongside coverage, bounds, gaps and the original evidence. Generate recommendations separately. External processing requires explicit consent.

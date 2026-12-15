@@ -1,5 +1,9 @@
 # External evaluation plan
 
+## Phase 7.3 | Local verification
+
+Use scripts.phase73_cases with scripts.evaluate73 for 38 synthetic jobs and scripts.quality73 for 25 classifier cases. Role splits share templates. Scripted labels measure pipeline preservation. Keep live and independently annotated results separate. [Denominators and measurements](PHASE_07_3_FULL_STACK_VERIFICATION_REPORT.md).
+
 Phase 5 used only local synthetic cases for scoring and document evaluation. The following resources were reviewed through their publishers' documentation. None offers a ready-made, independently adjudicated mapping from job requirement groups to resume statements, explicit constraints, unresolved cases and review items. No third-party resumes were downloaded. No model was trained.
 
 ## Candidate sources

@@ -1,0 +1,64 @@
+# Local full-stack verification
+
+Use the existing Windows environment, cached MiniLM, installed frontend dependencies, Edge, Chrome and Playwright Firefox. Start in the repository root. Keep the API on loopback with one worker. Run status first. Reuse a verified listener or stop it with Ctrl+C in its original terminal. Never terminate an unknown PID. Launch each service in a separate terminal.
+
+~~~powershell
+.\scripts\status-local.ps1
+.\scripts\start-local.ps1 -Service api
+# second terminal
+.\scripts\start-local.ps1 -Service web
+~~~
+
+Open http://127.0.0.1:5173/ and check http://127.0.0.1:8000/health. Configuration reports server settings. It does not test authentication, reachability or authorize sending anything. Restart the API after changing its environment. In-memory reports expire and disappear on restart.
+
+## Verification sequence
+
+Use a separate PowerShell session without provider credentials. Archive previous phase73 output privately before repeating. The scripts overwrite current summaries and append timing samples. Unit tests isolate rules. Integration tests connect components such as MiniLM and retrieval. End-to-end tests drive a browser through React and HTTP into FastAPI, checking both responses and rendered state. A mock supplies deterministic provider responses without a network request.
+
+~~~powershell
+.\.venv\Scripts\Activate.ps1
+$env:HF_HUB_OFFLINE='1'
+$env:CAREERLENS_LIVE='0'
+$env:CAREERLENS_INTEGRATION='0'
+python -m pip check
+python -m pytest -q --tb=short
+$env:CAREERLENS_INTEGRATION='1'
+python -m pytest -q -m integration --tb=short
+python -m backend.smoke
+python -m scripts.quality73
+python -m scripts.evaluate73
+Push-Location frontend
+npm.cmd run generate
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+Pop-Location
+python -m scripts.browser73 --mode local
+python -m scripts.browser73 --mode controlled --ttl 30
+python -m scripts.browser73 --report-only
+~~~
+
+The harness owns ports 8173 and 5273. Stop other Vite runs first. Override both with --api and --web if needed. Install missing Firefox with `npx.cmd playwright-core install firefox` from frontend. Review reports/*-browser.json for skipped engines. Controlled runs use Edge with scripted responses, malformed rows, delays and a short expiry. Local mode builds synthetic lab and role files, scans and encrypted PDFs. The legacy smoke expects default servers. Preserve old screenshots by running this from frontend with the default servers active.
+
+~~~powershell
+(Get-Content -Raw smoke.mjs).Replace('outputs/phase72/','outputs/phase73/reports/') | node --input-type=module -
+~~~
+
+Inspect outputs/phase73/screenshots, reports, performance and failure traces privately. Browser traces can include request bodies. Only use synthetic documents. A failed attempt may leave an old trace or failure image even after a pass. The JSON status is authoritative for the latest run. Report-only rebuilds timing and available extraction summaries from checkpoints without contacting providers.
+
+## Optional live tests | unexecuted
+
+First obtain explicit permission for each data class. Configure GROQ_API_KEY securely in the backend parent session only. Never put it in VITE variables, command history or commits. Verify quota and inspect scripts/phase73_cases.py and generated fixtures. Run only the separately authorized command. Stop if quota, grounding or privacy checks fail. Keep prior live files in a private archive. The harness refuses to replace existing checkpoints.
+
+~~~powershell
+$env:CAREERLENS_LIVE='1'
+# Only for approved synthetic short and long jobs
+python -m scripts.browser73 --mode live --permission job
+# Only with additional permission for synthetic resume context
+python -m scripts.browser73 --mode live --permission resume
+$env:CAREERLENS_LIVE='0'
+python -m scripts.browser73 --report-only
+~~~
+
+The browser harness limits logical live calls and checks fixture content. Transport retry attempts can exceed logical calls. Resume mode exercises a preview and explicit approval. Job permission alone never authorizes resume processing. Inspect live/*.json and reports/live-browser.json after each session. Archive the browser summary before another live mode. A separate live length sweep is pending. Do not extrapolate from the controlled bands.

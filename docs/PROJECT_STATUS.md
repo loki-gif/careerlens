@@ -1,5 +1,15 @@
 # CareerLens status | 15 December 2026
 
+## Phase 7.3 | Local verification
+
+**Completed** — Bounded extraction, explicit incomplete results, evidence attribution fixes, contract checks, recovery UI and synthetic browser automation.
+
+**Verified** — 443 offline Python tests, 2 cached integrations, 37 frontend tests, local Edge/Chrome/Firefox and controlled Edge. See [results](PHASE_07_3_FULL_STACK_VERIFICATION_REPORT.md) and [commands](FULL_STACK_TESTING_GUIDE.md).
+
+**Pending and risks** — Unknown original failure cause, authorized live extraction and RAG, independent quality validation, manual accessibility review. Heuristic filtering and in-memory private use remain constraints.
+
+**Next** — Phase 8 evaluation and user review planning. Preserve the separate permission gates. Earlier phase plans below are historical.
+
 ## Phase 7.2 verified locally
 
 [Frontend setup](../frontend/README.md) | [Implementation report](PHASE_07_2_FRONTEND_IMPLEMENTATION_REPORT.md) | [Architecture](FRONTEND_ARCHITECTURE.md) | [Design system](DESIGN_SYSTEM.md)

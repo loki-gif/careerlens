@@ -1,5 +1,9 @@
 # CareerLens frontend
 
+## Phase 7.3 | Local verification
+
+See the [testing guide](../docs/FULL_STACK_TESTING_GUIDE.md) for startup checks, isolated browser runs and provider permissions. Run python -m scripts.browser73 --mode local from the repository root with cached MiniLM. Run controlled separately with --ttl 30. Inspect generated browser JSON before reporting engine coverage.
+
 Use a trusted Windows computer with the existing Python environment and cached MiniLM model. Verified with Node 26.15.0, npm 11.21.3 and Microsoft Edge. Start in the repository root.
 
 ## Terminal 1

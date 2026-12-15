@@ -1,5 +1,9 @@
 # How CareerLens serves a local application
 
+## Phase 7.3 | Local verification
+
+The service delegates job-only batching to src/extraction_plan.py. Serial processing shares attempt and time budgets. The API exposes bounded diagnostic fields and preserves the existing in-memory lifecycle. [Design and limitations](EXTRACTION_RELIABILITY.md). The browser harness substitutes providers only in its isolated child process.
+
 An API is an agreement between programs. A client sends a request with a method, address, headers and sometimes a body. Uvicorn listens on the loopback address. FastAPI chooses a Python function by method and path. For example, GET /health checks the server without loading MiniLM. POST /api/v1/analyses creates a resource and returns HTTP 201 and a JSON object. The browser can use the object's analysis_id for later requests.
 
 ## Follow an upload

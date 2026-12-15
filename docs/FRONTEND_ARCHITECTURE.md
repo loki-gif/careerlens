@@ -1,5 +1,9 @@
 # CareerLens browser architecture
 
+## Phase 7.3 | Local verification
+
+Scope.tsx renders eligible line processing separately from scored coverage and groups warnings behind disclosure. New.tsx requests job permission independently of recommendation approval. Views.tsx preserves source context for review. validate.ts checks runtime HTTP responses before consumption. [Browser verification](FULL_STACK_TESTING_GUIDE.md) covers retained uploads, late replies and expiry.
+
 [Start locally](../frontend/README.md) · [HTTP contract](API_CONTRACT.md)
 
 ## From an input to a report

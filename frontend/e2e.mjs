@@ -1,0 +1,462 @@
+import { chromium, firefox } from "playwright-core";
+import { createRequire } from "node:module";
+import {
+  readFileSync,
+  writeFileSync,
+  appendFileSync,
+  existsSync,
+} from "node:fs";
+import assert from "node:assert/strict";
+const [mode, web, port, ttl, permission] = process.argv.slice(2);
+const out = "../outputs/phase73/",
+  base = "http://127.0.0.1:" + web,
+  api = "http://127.0.0.1:" + port + "/api/v1/analyses";
+const fixture = (name) => out + "fixtures/" + name;
+const calls = (kind) =>
+  readFileSync(out + "reports/calls.log", "utf8")
+    .split(/\s+/)
+    .filter((x) => x === kind).length;
+const log = (name, ms) =>
+  appendFileSync(
+    out + "performance/" + mode + ".jsonl",
+    JSON.stringify([name, ms]) + "\n",
+  );
+const matrix = {},
+  results = out + "reports/" + mode + "-browser.json";
+const save = () => writeFileSync(results, JSON.stringify(matrix, null, 2));
+let failures = 0;
+for (const channel of mode === "local"
+  ? ["msedge", "chrome", "firefox"]
+  : ["msedge"]) {
+  const entry = (matrix[channel] = { steps: [], axe: {} });
+  let browser;
+  try {
+    browser =
+      channel === "firefox"
+        ? await firefox.launch()
+        : await chromium.launch({ channel });
+  } catch {
+    entry.status = "unavailable";
+    save();
+    if (channel === "msedge") failures++;
+    continue;
+  }
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 940 },
+  });
+  const page = await context.newPage();
+  if (mode !== "live")
+    await context.tracing.start({ screenshots: true, snapshots: true });
+  const active = new Set();
+  let stage = "startup";
+  page.setDefaultTimeout(15000);
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const text = (name) => page.getByText(name, { exact: true }).first();
+  const response = (path, method = "POST") =>
+    page.waitForResponse(
+      (r) => r.url() === path && r.request().method() === method,
+      { timeout: 250000 },
+    );
+  const check = (name) => {
+    entry.steps.push(name);
+    console.log(channel, name);
+    save();
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function shot(name) {
+    if (channel !== "msedge" || mode === "live") return;
+    if (!(await page.evaluate(() => !!window.axe)))
+      await page.addScriptTag({
+        path: createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+      });
+    for (const width of [1440, 1024, 768, 375]) {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 940 });
+      await wait(140);
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+        0,
+      );
+      await page.screenshot({
+        path: out + "screenshots/" + name + "-" + width + ".png",
+        fullPage: !(await page.getByRole("dialog").count()),
+      });
+      if (width === 375 || width === 1440)
+        entry.axe[name + width] = await page.evaluate(async () =>
+          (await window.axe.run()).violations.map((v) => [
+            v.id,
+            v.nodes[0].target,
+          ]),
+        );
+    }
+    await page.setViewportSize({ width: 1440, height: 940 });
+  }
+  const job = (key) => readFileSync(fixture(key + ".txt"), "utf8");
+  async function form(resume, source, dynamic = false) {
+    await page.goto(base + "/#/");
+    await button("Browse files").waitFor();
+    await page
+      .getByLabel("resume", { exact: true })
+      .setInputFiles(typeof resume === "string" ? fixture(resume) : resume);
+    if (
+      source.endsWith(".pdf") ||
+      source.endsWith(".docx") ||
+      source.endsWith(".txt")
+    ) {
+      await button("Upload file").click();
+      await page
+        .getByLabel("job description", { exact: true })
+        .setInputFiles(fixture(source));
+    } else await page.getByRole("textbox").fill(source);
+    if (dynamic) {
+      await page.getByLabel("Extraction mode").selectOption("dynamic");
+      assert.ok(await button("Analyze resume").isDisabled());
+      await page.getByRole("checkbox").check();
+    }
+  }
+  async function submit(expected = 201) {
+    const pending = response(api),
+      start = performance.now();
+    await button("Analyze resume").click();
+    const res = await pending,
+      data = await res.json();
+    assert.equal(res.status(), expected, data.error?.code);
+    if (expected !== 201) {
+      await page.getByRole("alert").waitFor();
+      return data.error;
+    }
+    active.add(data.analysis_id);
+    const rendered = performance.now();
+    await text("Analysis overview").waitFor();
+    log("render", performance.now() - rendered);
+    log(stage, performance.now() - start);
+    if (mode === "controlled")
+      entry[stage] = {
+        chunks: data.metadata.extraction.chunks,
+        requests: data.metadata.extraction.requests,
+        diagnostics: data.metadata.extraction.diagnostics,
+      };
+    entry.last = {
+      requirements: data.results.length,
+      method: data.metadata.extraction.method,
+      status: data.metadata.extraction.status,
+    };
+    return data;
+  }
+  const path = (a) => api + "/" + a.analysis_id;
+  async function remove(a) {
+    await button("Delete").click();
+    await button("Confirm deletion").click();
+    await text("Analysis deleted.").waitFor();
+    assert.equal((await fetch(path(a))).status, 404);
+    active.delete(a.analysis_id);
+  }
+  async function advice(a, external = false) {
+    const url = path(a) + "/recommendations";
+    const start = performance.now();
+    await text("Recommendations").click();
+    await button("Generate recommendations").waitFor();
+    log("navigation", performance.now() - start);
+    if (!external) {
+      let t = performance.now();
+      const pending = response(url);
+      await button("Generate recommendations").click();
+      const r = await (await pending).json();
+      log("local guidance", performance.now() - t);
+      assert.equal(r.actual_mode, "rule-based");
+      await page.getByText(/Latest report/).waitFor();
+      await page
+        .locator(".cite")
+        .filter({ hasText: "Guidance" })
+        .first()
+        .click();
+      await page.getByRole("dialog").locator("blockquote").waitFor();
+      await page.keyboard.press("Escape");
+      if (await page.getByRole("checkbox").count()) {
+        await page.getByRole("checkbox").first().check();
+        await button("Copy statement").click();
+        await page.getByRole("status").first().waitFor();
+      }
+      await shot("local-recommendations");
+    }
+    await page.getByLabel("Recommendation mode").selectOption("rag");
+    const preview = async () => {
+      const start = performance.now(),
+        pending = response(url + "/preview");
+      await button("Preview external context").click();
+      const p = await (await pending).json();
+      await text("Review external processing").waitFor();
+      log("preview", performance.now() - start);
+      assert.ok(p.contexts.length && p.preview_token);
+      return p;
+    };
+    const n = mode === "controlled" ? calls("rag") : 0;
+    const p = await preview();
+    await shot("privacy");
+    await button("Cancel").click();
+    if (mode === "controlled") assert.equal(calls("rag"), n);
+    if (!external) return;
+    if (mode === "controlled") {
+      for (const body of [
+        { mode: "rag", preview_token: p.preview_token },
+        {
+          mode: "rag",
+          allow_external_resume_context: true,
+          preview_token: "tampered",
+        },
+      ]) {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        assert.equal(
+          res.status,
+          body.allow_external_resume_context ? 409 : 403,
+        );
+      }
+      assert.equal(calls("rag"), n);
+    }
+    await preview();
+    const dialog = page.getByRole("dialog");
+    assert.equal(await dialog.getByRole("checkbox").isChecked(), false);
+    await dialog.getByRole("checkbox").check();
+    const pending = response(url);
+    await button("Authorize and generate").click();
+    const res = await pending,
+      r = await res.json();
+    assert.equal(res.status(), 200, r.error?.code);
+    assert.equal(r.actual_mode, "rag");
+    assert.ok(!r.fallback);
+    for (const item of r.recommendations) {
+      assert.ok(item.guidance_refs.every((k) => r.guidance_sources[k]));
+      assert.ok(
+        item.evidence_refs.every((k) =>
+          a.evidence.some((e) => e.evidence_id === k),
+        ),
+      );
+      if (item.suggested_bullet)
+        assert.ok(
+          a.evidence.some(
+            (e) =>
+              item.evidence_refs.includes(e.evidence_id) &&
+              e.statement.evidence === item.suggested_bullet,
+          ),
+        );
+    }
+    if (mode === "controlled") {
+      assert.ok(calls("rag") > n);
+      assert.ok(r.recommendations.length > 0);
+    }
+    entry.generation = {
+      accepted: r.recommendations.length,
+      abstained: r.abstentions.length,
+      requests: r.requests,
+      usage: r.usage,
+    };
+  }
+  try {
+    const start = performance.now();
+    await page.goto(base);
+    await button("Browse files").waitFor();
+    log("ready", performance.now() - start);
+    for (let i = 0; i < 5; i++) {
+      const t = performance.now();
+      assert.ok((await fetch("http://127.0.0.1:" + port + "/health")).ok);
+      log("health", performance.now() - t);
+    }
+    if (mode === "local") {
+      for (const [resume, role] of [
+        ["txt", "txt"],
+        ["pdf", "pdf"],
+        ["docx", "docx"],
+        ["pdf", "docx"],
+      ]) {
+        stage = resume + "-" + role;
+        await form("lab." + resume, "role." + role);
+        const a = await submit();
+        assert.equal(a.alignment.assessable_alignment, 0.5);
+        assert.equal(a.results.length, 2);
+        assert.equal(a.alignment.coverage, 1);
+        await text("50%").waitFor();
+        if (resume === "txt") {
+          await text("Evidence explorer").click();
+          await page.locator(".cite").first().click();
+          await page.getByRole("dialog").locator("blockquote").waitFor();
+          await page.keyboard.press("Escape");
+          await advice(a);
+          const dl = page.waitForEvent("download"),
+            t = performance.now();
+          await button("Export JSON").click();
+          const exported = JSON.parse(
+            readFileSync(await (await dl).path(), "utf8"),
+          );
+          assert.deepEqual(exported.alignment, a.alignment);
+          assert.equal(exported.analysis_id, a.analysis_id);
+          assert.ok(
+            exported.recommendations &&
+              !JSON.stringify(exported).includes("preview_token"),
+          );
+          log("export", performance.now() - t);
+        }
+        await remove(a);
+        check(stage);
+      }
+      if (channel === "msedge") {
+        for (const [file, code] of [
+          ["scan.pdf", "NO_PDF_TEXT"],
+          ["encrypted.pdf", "ENCRYPTED_PDF"],
+        ]) {
+          stage = file;
+          if (file === "encrypted.pdf") await button("Remove resume").click();
+          await form(file, "role.txt");
+          assert.equal((await submit(422)).code, code);
+          check(file);
+        }
+      }
+    } else if (mode === "live") {
+      if (permission === "job") {
+        for (const key of ["short", "devops"]) {
+          stage = key;
+          await form("group.txt", job(key), true);
+          const a = await submit();
+          assert.equal(a.metadata.extraction.method, "dynamic");
+          if (key === "short") assert.equal(a.results.length, 8);
+          writeFileSync(
+            out + "live/" + key + ".json",
+            JSON.stringify({
+              extraction: a.metadata.extraction,
+              requirements: a.results.map((v) => v.requirement),
+            }),
+          );
+          await remove(a);
+          check(key);
+          if (key === "short") await wait(12000);
+        }
+      } else if (permission === "resume") {
+        await form("lab.txt", "role.txt");
+        const a = await submit();
+        await advice(a, true);
+        writeFileSync(
+          out + "live/resume.json",
+          JSON.stringify(entry.generation),
+        );
+        await remove(a);
+        check("live RAG");
+      }
+    } else {
+      stage = "inadequate";
+      await form("group.txt", job("devops"));
+      const local = await submit();
+      assert.equal(local.results.length, 2);
+      assert.equal(local.alignment.assessable_alignment, null);
+      await page.getByText(/Insufficient extracted/).waitFor();
+      assert.equal(calls("job"), 0);
+      await shot(stage);
+      await remove(local);
+      check(stage);
+      for (const key of ["short", "devops", "partial"]) {
+        stage = key;
+        const source =
+          key === "partial"
+            ? job("devops").replace("Use ArgoCD", "FAIL SECTION\nUse ArgoCD")
+            : job(key);
+        await form("group.txt", source, true);
+        const a = await submit();
+        assert.equal(a.metadata.extraction.method, "dynamic");
+        if (key === "short") {
+          assert.equal(a.results.length, 8);
+          assert.ok(Math.abs(a.alignment.assessable_alignment - 1 / 3) < 1e-6);
+          await text("Requirements").click();
+          await page
+            .locator("summary")
+            .filter({ hasText: /docker/i })
+            .first()
+            .click();
+          await shot("quality");
+        } else if (key === "devops") {
+          assert.equal(a.results.length, 28);
+          assert.equal(
+            a.metadata.extraction.status,
+            "ALL_PLANNED_SECTIONS_PROCESSED",
+          );
+        } else {
+          assert.equal(a.metadata.extraction.status, "PARTIAL_EXTRACTION");
+          await page
+            .getByText(/Partial extraction/)
+            .first()
+            .waitFor();
+        }
+        await shot(key);
+        await remove(a);
+        check(key);
+      }
+      stage = "malformed";
+      await form("lab.txt", "MALFORMED", true);
+      assert.equal((await submit(502)).code, "PROVIDER_INVALID_JSON");
+      await shot("provider-error");
+      check(stage);
+      stage = "cancel";
+      await page.reload();
+      await form("lab.txt", "SLOW\n" + job("short"), true);
+      await button("Analyze resume").click();
+      await button("Stop waiting").click();
+      await page.getByLabel("Extraction mode").selectOption("curated");
+      await page.getByRole("textbox").fill("Required: Python and SQL");
+      const newer = await submit();
+      await wait(2300);
+      assert.ok(page.url().includes(newer.analysis_id));
+      await remove(newer);
+      check(stage);
+      stage = "controlled RAG";
+      await page.reload();
+      await form("lab.txt", "role.txt");
+      const a = await submit();
+      await advice(a, true);
+      await remove(a);
+      check(stage);
+      stage = "expiry";
+      if (Number(ttl) <= 60) {
+        await form("lab.txt", "role.txt");
+        const b = await submit();
+        await page
+          .getByText(/Analysis missing or expired/)
+          .first()
+          .waitFor({ timeout: (Number(ttl) + 40) * 1000 });
+        assert.equal((await fetch(path(b))).status, 404);
+        await button("Browse files").waitFor();
+        active.delete(b.analysis_id);
+        check(stage);
+      }
+    }
+    assert.equal(
+      await page.evaluate(() => localStorage.length + sessionStorage.length),
+      0,
+    );
+    if (mode !== "live") await context.tracing.stop();
+    if (mode === "controlled")
+      entry.invocations = { job: calls("job"), rag: calls("rag") };
+    assert.ok(Object.values(entry.axe).every((v) => v.length === 0));
+    entry.status = "passed";
+  } catch (e) {
+    entry.status = "failed";
+    entry.stage = stage;
+    entry.error = e.name;
+    failures++;
+    console.log("Failure", stage, e.name, e.stack?.match(/e2e.mjs:\d+/g));
+    if (mode !== "live") {
+      await page.screenshot({
+        path: out + "screenshots/failure-" + channel + ".png",
+      });
+      await context.tracing.stop({ path: out + "traces/" + channel + ".zip" });
+    }
+  } finally {
+    for (const key of active)
+      await fetch(api + "/" + key, { method: "DELETE" });
+    save();
+    await browser.close();
+  }
+}
+if (failures) process.exitCode = 1;
