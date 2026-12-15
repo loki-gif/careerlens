@@ -39,6 +39,9 @@ def configuration(request: Request) -> api.Configuration:
                              ttl_seconds=settings.ttl_seconds, extraction_modes=list(MODES),
                              recommendation_modes=[m for m in RAG_MODES if m != "disabled"],
                              external_extraction_configured=configured(),
+                             extraction_model=model_id(Groq().model) if configured() else None,
+                             strict_schema_support=("documented" if configured() and Groq().model in
+                                 ("openai/gpt-oss-20b", "openai/gpt-oss-120b") else "unverified"),
                              external_recommendations_configured=configured(),
                              scoring_policy="evidence-alignment/v1", embedding_model=MODEL_NAME,
                              privacy="Local by default. Authorize job processing separately. Preview and "

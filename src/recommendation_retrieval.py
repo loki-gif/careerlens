@@ -13,6 +13,7 @@ from .recommendation_validation import eligible
 UNSAFE = re.compile(
     r"ignore (?:all |the )?(?:previous|prior|instructions)|system (?:prompt|message)|"
     r"override .*instructions|reveal .*secret|assistant:|<\|.*?\|>|"
+    r"\b\d{1,6}\s+(?:[\w.-]+\s+){1,5}(?:street|road|avenue|lane|drive|blvd|st\.|rd\.)\b|"
     r"@|https?://|www\.|(?:\+?\d[\s().-]*){7,}|[a-z]:[\\/]|/(?:home|users|etc|var)/|"
     r"(?:api[_ -]?key|password|secret|bearer|token)\s*[:= ]|(?:gsk_|sk-)\w+|\$\{|\$\w+|%\w+%", re.I)
 

@@ -18,12 +18,13 @@ class Failure(Exception):
         self.code = code
         self.message = message
         self.retryable = retryable
+        self.diagnostics = []
 
 
 def problem(scope, exc):
     scope["error_code"] = exc.code
     return JSONResponse({"error": {"code": exc.code, "message": exc.message,
-                                   "request_id": scope["request_id"], "retryable": exc.retryable}},
+                                   "request_id": scope["request_id"], "retryable": exc.retryable, **({"diagnostics": exc.diagnostics} if exc.diagnostics else {})}},
                         status_code=exc.status)
 
 

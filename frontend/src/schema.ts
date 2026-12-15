@@ -389,6 +389,8 @@ export interface components {
             external_extraction_configured: boolean;
             /** External Recommendations Configured */
             external_recommendations_configured: boolean;
+            /** Extraction Model */
+            extraction_model?: string | null;
             /** Extraction Modes */
             extraction_modes: string[];
             /** Max File Bytes */
@@ -399,6 +401,16 @@ export interface components {
             max_resume_chars: number;
             /** Privacy */
             privacy: string;
+            /**
+             * Provider Authentication
+             * @default unverified
+             */
+            provider_authentication: string;
+            /**
+             * Provider Reachability
+             * @default unverified
+             */
+            provider_reachability: string;
             /** Recommendation Modes */
             recommendation_modes: string[];
             /**
@@ -408,6 +420,11 @@ export interface components {
             scoring: boolean;
             /** Scoring Policy */
             scoring_policy: string;
+            /**
+             * Strict Schema Support
+             * @default unverified
+             */
+            strict_schema_support: string;
             /** Supported Formats */
             supported_formats: string[];
             /** Ttl Seconds */
@@ -467,6 +484,10 @@ export interface components {
         ErrorDetail: {
             /** Code */
             code: string;
+            /** Diagnostics */
+            diagnostics?: {
+                [key: string]: number | string | boolean;
+            }[] | null;
             /** Message */
             message: string;
             /** Request Id */
@@ -521,6 +542,11 @@ export interface components {
         };
         /** Extraction */
         Extraction: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted: number;
             /** By Category */
             by_category?: {
                 [key: string]: number;
@@ -529,6 +555,30 @@ export interface components {
             by_priority?: {
                 [key: string]: number;
             };
+            /**
+             * Chunks
+             * @default 0
+             */
+            chunks: number;
+            /**
+             * Corrective
+             * @default 0
+             */
+            corrective: number;
+            /**
+             * Deferrals
+             * @default 0
+             */
+            deferrals: number;
+            /** Diagnostics */
+            diagnostics?: {
+                [key: string]: number | string | boolean;
+            }[];
+            /**
+             * Duplicates
+             * @default 0
+             */
+            duplicates: number;
             /**
              * Elapsed Ms
              * @default 0
@@ -542,6 +592,11 @@ export interface components {
             /** Fallback Reason */
             fallback_reason?: string | null;
             /**
+             * Inadequate
+             * @default false
+             */
+            inadequate: boolean;
+            /**
              * Method
              * @default curated
              */
@@ -550,8 +605,38 @@ export interface components {
             model?: string | null;
             /** Provider */
             provider?: string | null;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
             /** Requested Mode */
             requested_mode: string;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Retries
+             * @default 0
+             */
+            retries: number;
+            /** Sections */
+            sections?: {
+                [key: string]: string;
+            };
+            /**
+             * Status
+             * @default LIMITED_VOCABULARY
+             */
+            status: string;
+            /** Uncovered Lines */
+            uncovered_lines?: number[];
+            /** Usage */
+            usage?: {
+                [key: string]: number;
+            };
             /** Warnings */
             warnings?: string[];
         };

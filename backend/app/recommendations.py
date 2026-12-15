@@ -29,6 +29,28 @@ def model_id(value):
 
 
 def provider_failure(error):
+    failure = classify_failure(error)
+    failure.diagnostics = getattr(error, "diagnostics", [])
+    return failure
+
+
+def classify_failure(error):
+    from src.extraction_plan import code_for
+    code = code_for(error)
+    reasons = {
+        "PROVIDER_AUTHENTICATION_FAILED": (503, "Check Groq credentials before retrying."),
+        "PROVIDER_REQUEST_REJECTED": (502, "Check the configured model and structured-output support."),
+        "PROVIDER_OUTPUT_TRUNCATED": (502, "Output truncated. Try a shorter section."),
+        "PROVIDER_INVALID_JSON": (502, "Invalid structured output. Review the input and retry a section."),
+        "PROVIDER_SCHEMA_REJECTED": (502, "Check model schema support or try a simpler section."),
+        "REQUIREMENT_GROUNDING_REJECTED": (502, "No grounded rows accepted. Check the job wording."),
+        "EXTRACTION_LIMIT_EXCEEDED": (422, "Reduce the description or submit individual sections."),
+        "NO_ELIGIBLE_LINES": (422, "Provide eligible job requirements without contact details."),
+        "PROVIDER_UNAVAILABLE": (503, "Provider unavailable. Retry later or use curated mode."),
+    }
+    if code in reasons:
+        status, message = reasons[code]
+        return Failure(status, code, message, code=="PROVIDER_UNAVAILABLE")
     if isinstance(error, RateLimited):
         return Failure(429, "RATE_LIMIT", "Provider rate limit reached. Try later.", True)
     if isinstance(error, RejectedResponse):

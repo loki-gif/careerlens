@@ -17,7 +17,7 @@ DATASETS = {"development": "jobs.json", "holdout": "holdout.json"}
 
 
 def identity(mode, dataset, content):
-    modules = ("provider", "dynamic_requirement_extraction", "extraction", "schemas",
+    modules = ("provider", "extraction_plan", "dynamic_requirement_extraction", "extraction", "schemas",
                "rate_limits", "skill_extraction", "requirement_extraction", "text_cleaning", "evaluate", "benchmark")
     code = sha256()
     for name in modules:

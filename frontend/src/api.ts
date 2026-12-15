@@ -1,3 +1,4 @@
+import { validReport, validAdvice, validPreview } from "./validate";
 import { QueryClient } from "@tanstack/react-query";
 import type { components } from "./schema";
 export type S = components["schemas"];
@@ -54,7 +55,13 @@ async function request<T>(
     if (!data || typeof data !== "object") throw invalid;
     if (!response.ok) {
       const e: S["ErrorDetail"] = data.error;
-      if (typeof e?.message !== "string" || !e.code) throw invalid;
+      if (
+        typeof e?.message !== "string" ||
+        typeof e.code !== "string" ||
+        typeof e.request_id !== "string" ||
+        typeof e.retryable !== "boolean"
+      )
+        throw invalid;
       throw new Problem(
         e.message + " · " + e.code + " · Request " + e.request_id,
         e.code,
@@ -77,25 +84,40 @@ async function request<T>(
       )
         throw invalid;
       if (url.endsWith("/preview")) {
-        if (!Array.isArray(data.contexts) || !data.preview_token) throw invalid;
+        if (!validPreview(data)) throw invalid;
       } else if (url.endsWith("/recommendations")) {
-        if (
-          !Array.isArray(data.recommendations) ||
-          !Array.isArray(data.decisions)
-        )
+        if (!Array.isArray(data.recommendations) || !validAdvice(data))
           throw invalid;
       } else if (
         !url.includes("/evidence/") &&
         (!data.metadata ||
           !data.alignment ||
           !Array.isArray(data.results) ||
-          !Array.isArray(data.evidence))
+          !Array.isArray(data.evidence) ||
+          !validReport(data))
       )
         throw invalid;
     }
+    if (
+      url.includes("/evidence/") &&
+      (!Array.isArray(data.links) ||
+        !data.statement?.evidence ||
+        encode(data.evidence_id) !== url.split("/").pop())
+    )
+      throw invalid;
+    if (
+      url.includes("/guidance/") &&
+      (!data.guidance?.content || !Array.isArray(data.guidance.categories))
+    )
+      throw invalid;
     return data;
   } catch (e) {
     if (e instanceof Problem) throw e;
+    if (e instanceof TypeError && !/fetch|network/i.test(e.message))
+      throw new Problem(
+        "Unexpected API response. Check the local backend version.",
+        "INVALID",
+      );
     throw new Problem(
       timeout.aborted
         ? "Request timed out. Processing may continue. Check before resubmitting."

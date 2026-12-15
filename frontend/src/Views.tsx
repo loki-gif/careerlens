@@ -5,6 +5,7 @@ import { lazy, Suspense } from "react";
 const Contribution = lazy(() => import("./Contribution"));
 import { api, type Report, type S } from "./api";
 import { pretty, pct, Dialog, Message } from "./ui";
+import { Scope } from "./Scope";
 import { route } from "./App";
 
 type Props = { a: Report };
@@ -23,7 +24,18 @@ function Distribution({
     <section className="panel">
       <h2>{title}</h2>
       {rows.map((r) => (
-        <div className="distribution" key={r.label}>
+        <div
+          className="distribution"
+          data-tone={
+            /negated/i.test(r.label)
+              ? "negative"
+              : /supported$|demonstrated/i.test(r.label) &&
+                  !/partial/i.test(r.label)
+                ? "support"
+                : "review"
+          }
+          key={r.label}
+        >
           <span>{r.label}</span>
           <meter
             aria-label={r.label}
@@ -39,20 +51,22 @@ function Distribution({
 }
 export function Overview({ a }: Props) {
   const x = a.alignment,
-    e = a.metadata.extraction;
+    empty = x.assessable_alignment == null;
   const qualities: Record<string, number> = {};
   for (const r of a.results)
     for (const m of r.members ?? [])
       qualities[m.evidence_quality] = (qualities[m.evidence_quality] || 0) + 1;
   return (
     <div className="grid gap-5">
+      <Scope a={a} />
       <section className="panel">
         <h2>Evidence alignment over extracted job requirements</h2>
         <p>
-          {e?.requested_mode} requested · {e?.method} used · Extraction
-          completeness unknown
+          Assessment coverage measures the weight of extracted groups we could
+          assess. Bounds are unresolved scoring scenarios, not statistical
+          confidence intervals.
         </p>
-        <div className="metrics">
+        <div className="metrics" data-empty={empty}>
           {[
             ["Assessable alignment", x.assessable_alignment],
             ["Assessment coverage", x.coverage],
@@ -72,7 +86,7 @@ export function Overview({ a }: Props) {
                     : 2,
                 )}
               </strong>
-              {v != null && (
+              {!empty && v != null && (
                 <meter
                   aria-label={String(k)}
                   min={0}
@@ -88,18 +102,6 @@ export function Overview({ a }: Props) {
           unresolved groups. Missing documentation differs from a qualification
           that could not be verified.
         </p>
-        <div className="notice">
-          {e?.fallback && <b>Extraction fallback · {e.fallback_reason}</b>}
-          {[
-            ...new Set([
-              ...a.metadata.warnings,
-              ...(e?.warnings || []),
-              ...x.warnings,
-            ]),
-          ].map((w) => (
-            <p key={w}>{w}</p>
-          ))}
-        </div>
         <details>
           <summary>Scoring policy · {x.policy_version}</summary>
           {Object.entries(x.policy).map(([key, v]) => (
@@ -109,43 +111,49 @@ export function Overview({ a }: Props) {
           ))}
         </details>
       </section>
-      <div className="grid md:grid-cols-2 gap-5">
-        <section className="panel">
-          <h2>Coverage by priority</h2>
-          {Object.entries(x.coverage_by_priority).map(([k, v]) => (
-            <div key={k}>
-              <div className="row">
-                <span>{pretty(k)}</span>
-                {pct(v)}
-              </div>
-              {v != null && <meter aria-label={k} value={v} />}
-            </div>
-          ))}
-        </section>
-        <Distribution
-          title={x.requirement_count + " requirement groups"}
-          data={x.counts}
-        />
-      </div>
-      <Distribution title="Evidence quality by member" data={qualities} />
-      <section className="panel">
-        <h2>Requirement contributions</h2>
-        <p>Weighted points · solid lower bound and light unresolved range</p>
-        {x.contributions.map((r) => (
-          <div key={r.requirement_ids.join()} className="row">
-            <Link to={req(a, r.requirement_ids[0])}>{r.text}</Link>
-            <div>
-              <Suspense fallback={null}>
-                <Contribution r={r} />
-              </Suspense>
-              {r.weighted_lower}
-              {r.weighted_upper !== r.weighted_lower &&
-                "–" + r.weighted_upper}{" "}
-              of {r.weight}
-            </div>
+      {!empty && (
+        <>
+          <div className="grid md:grid-cols-2 gap-5">
+            <section className="panel">
+              <h2>Coverage by priority</h2>
+              {Object.entries(x.coverage_by_priority).map(([k, v]) => (
+                <div key={k}>
+                  <div className="row">
+                    <span>{pretty(k)}</span>
+                    {pct(v)}
+                  </div>
+                  {v != null && <meter aria-label={k} value={v} />}
+                </div>
+              ))}
+            </section>
+            <Distribution
+              title={x.requirement_count + " requirement groups"}
+              data={x.counts}
+            />
           </div>
-        ))}
-      </section>
+          <Distribution title="Evidence quality by member" data={qualities} />
+          <section className="panel">
+            <h2>Requirement contributions</h2>
+            <p>
+              Weighted points · solid lower bound and light unresolved range
+            </p>
+            {x.contributions.map((r) => (
+              <div key={r.requirement_ids.join()} className="row">
+                <Link to={req(a, r.requirement_ids[0])}>{r.text}</Link>
+                <div>
+                  <Suspense fallback={null}>
+                    <Contribution r={r} />
+                  </Suspense>
+                  {r.weighted_lower}
+                  {r.weighted_upper !== r.weighted_lower &&
+                    "–" + r.weighted_upper}{" "}
+                  of {r.weight}
+                </div>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
     </div>
   );
 }
@@ -298,6 +306,9 @@ export function Requirements({ a }: Props) {
     );
   return (
     <>
+      <div className="mb-4">
+        <Scope a={a} />
+      </div>
       <div className="filters">
         {ref && <button onClick={() => update({})}>Show all</button>}
         <input
@@ -347,7 +358,7 @@ export function Requirements({ a }: Props) {
               <span className="tag">{pretty(outcome)}</span>
             </summary>
             <p>
-              {r.id} · {pretty(r.category)} ·{" "}
+              {r.id} · {r.method} · {pretty(r.category)} ·{" "}
               {r.relationship === "ANY_OF"
                 ? "Any one alternative"
                 : r.relationship === "ALL_OF"
@@ -357,7 +368,18 @@ export function Requirements({ a }: Props) {
             </p>
             <blockquote>
               {r.sources.length
-                ? r.sources.map((s) => s.text).join("\n")
+                ? r.sources
+                    .map(
+                      (s) =>
+                        s.priority +
+                        " · characters " +
+                        s.start +
+                        "–" +
+                        s.end +
+                        " · " +
+                        s.text,
+                    )
+                    .join("\n")
                 : r.source_text}
             </blockquote>
             <p>
@@ -373,7 +395,10 @@ export function Requirements({ a }: Props) {
                 </p>
                 <Constraints list={m.constraints} />
                 {m.candidates.map((v) => (
-                  <Citation a={a} key={v.evidence_id} id={v.evidence_id} />
+                  <div key={v.evidence_id}>
+                    <Citation a={a} id={v.evidence_id} /> {v.explanation}{" "}
+                    {v.assessment.explanation}
+                  </div>
                 ))}
               </article>
             ))}
@@ -408,6 +433,9 @@ export function Evidence({ a }: Props) {
   );
   return (
     <>
+      <div className="mb-4">
+        <Scope a={a} />
+      </div>
       <div className="filters">
         <Filter
           label="Section"

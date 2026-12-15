@@ -82,7 +82,9 @@ Use SINGLE for one term, ANY_OF for alternatives, ALL_OF for jointly required te
 including SQL and its listed capabilities. Never split one group into independent rows.
 Return separate occurrences for repeated mentions. Inline priorities override headings.
 Use UNSPECIFIED without clear cues. Copy duration (e.g. 3+ years) and proficiency
-(e.g. advanced) exactly or use null. Return an empty array if nothing qualifies."""
+(e.g. advanced) exactly or use null. Keep experience ranges including zero. Education eligibility is not proof of graduation.
+Preserve duties as phrases. Do not require examples introduced by such as or e.g.
+Return an empty array if nothing qualifies."""
 
 
 class Groq:
@@ -93,8 +95,16 @@ class Groq:
         self.events = []
         self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
+    deadline = None
+    completion_tokens = 4096
+    max_bytes = 2_000_000
+
     def extract(self, lines):
-        return self._complete(lines, PROMPT, SCHEMA, "job", 20)
+        priorities = getattr(self, "line_priorities", {})
+        prompt = PROMPT
+        if priorities:
+            prompt += "\nLocal heading priorities by line: " + json.dumps(priorities)
+        return self._complete(lines, prompt, SCHEMA, "job", 20)
 
     def _complete(self, lines, prompt, schema, name, timeout):
         self.events = []
@@ -103,6 +113,7 @@ class Groq:
         if not key:
             raise ExtractionError("Groq API key missing")
         body = json.dumps({
+            **({"max_completion_tokens": self.completion_tokens} if name == "job" else {}),
             "model": self.model,
             "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": json.dumps(lines)}],
@@ -117,6 +128,10 @@ class Groq:
             event = {}
             self.events.append(event)
             sent = time.monotonic()
+            if self.deadline is not None:
+                if sent >= self.deadline:
+                    raise ExtractionError("Extraction deadline exceeded")
+                timeout = min(timeout, self.deadline - sent)
             conn = http.client.HTTPSConnection("api.groq.com", timeout=timeout)
             try:
                 conn.request("POST", "/openai/v1/chat/completions", body,
@@ -126,17 +141,31 @@ class Groq:
                 headers = limits(response)
                 event.update(status=status, limits=headers)
                 if status == 200:
-                    envelope = json.loads(response.read(2_000_000))
+                    raw = response.read(self.max_bytes + 1)
+                    if len(raw) > self.max_bytes:
+                        raise RejectedResponse("Provider response size exceeded")
+                    envelope = json.loads(raw)
                     choice = envelope["choices"][0]
                     usage = envelope.get("usage")
                     if isinstance(usage, dict):
                         self.usage = {k: usage[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens")
                                       if type(usage.get(k)) is int and usage[k] >= 0}
-                    if choice["finish_reason"] != "stop":
+                    finish = choice["finish_reason"]
+                    event["finish"] = finish if finish in ("stop", "length", "content_filter") else "other"
+                    if finish == "length":
+                        raise RejectedResponse("Incomplete provider output: length")
+                    if finish != "stop":
                         raise RejectedResponse("Incomplete provider output")
                     content = json.loads(choice["message"]["content"])
                     event["response_ms"] = round((time.monotonic() - sent) * 1000, 3)
                     return content
+                if status == 400:
+                    try:
+                        error = json.loads(response.read(16384))["error"]
+                        if error.get("code") in ("json_validate_failed", "invalid_json_schema"):
+                            raise RejectedResponse("Provider schema rejected")
+                    except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
+                        pass
                 if status in (401, 403):
                     raise ExtractionError("Groq authentication failed")
                 if status not in (408, 429, 500, 502, 503, 504):
@@ -149,15 +178,18 @@ class Groq:
                         raise RateLimited(f"Groq rate limit ({event['quota']})")
                     if headers.get("remaining_requests") == 0:
                         raise RateLimited(reason + " (daily requests exhausted)")
+            except TimeoutError:
+                reason = "Groq timeout"
             except (OSError, http.client.HTTPException):
-                reason = "Groq network failure or timeout"
+                reason = "Groq temporarily unavailable"
             except (KeyError, ValueError, TypeError, IndexError, RecursionError):
                 raise RejectedResponse("Malformed provider response") from None
             finally:
                 conn.close()
             delay = self.policy.delay(attempt, headers)
             elapsed = max(waited, time.monotonic() - started)
-            if (attempt == self.policy.max_retries or delay > self.policy.max_delay
+            if (self.deadline is not None and time.monotonic()+delay >= self.deadline
+                    or attempt == self.policy.max_retries or delay > self.policy.max_delay
                     or elapsed + delay > self.policy.budget):
                 if status == 429:
                     raise RateLimited(reason)

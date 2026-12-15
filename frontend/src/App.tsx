@@ -163,7 +163,7 @@ export default function App() {
   return (
     <>
       <aside>{nav}</aside>
-      <div className="mobile">
+      <div className="mobile" role="banner">
         <button aria-label="Open navigation" onClick={() => toggle(true)}>
           <Menu />
         </button>
@@ -198,6 +198,7 @@ export default function App() {
               <p role="status">Connecting to local server…</p>
             ) : null
           ) : !id ? (
+            <div onChangeCapture={() => tell("")}>
             <New
               c={c}
               done={(r, n) => {
@@ -207,6 +208,7 @@ export default function App() {
                 go(route(r.analysis_id));
               }}
             />
+            </div>
           ) : !a ? (
             <p>Checking analysis…</p>
           ) : (
@@ -312,6 +314,11 @@ function Privacy({ c }: { c: S["Configuration"] }) {
         {c.external_extraction_configured ? "configured" : "unavailable"} ·
         External recommendations{" "}
         {c.external_recommendations_configured ? "configured" : "unavailable"}
+      </p>
+      <p>
+        Provider authentication and availability are unverified. A configured
+        key does not authorize transmission. {c.extraction_model} · Strict
+        schema support {c.strict_schema_support}
       </p>
       <p>Embedding model · {c.embedding_model}</p>
       <p>

@@ -188,10 +188,10 @@ export default function New({
             </h2>
             <p>
               {mode === "curated"
-                ? "Uses a limited skill vocabulary on this device."
+                ? "Local only · 15 skills. Technical and specialist requirements may be missed."
                 : mode === "dynamic"
-                  ? "Send eligible job text to Groq to find additional requirements."
-                  : "Uses local extraction unless external processing is authorized. Falls back locally on provider failure."}
+                  ? "With approval, send eligible job text to Groq for broader extraction. Provider limits and omissions are possible."
+                  : "Uses Groq only if configured and authorized. Otherwise uses the limited local vocabulary. Check the reported method and fallback."}
             </p>
           </div>
           <select
@@ -220,12 +220,18 @@ export default function New({
         )}
       </section>
       <Message error={t.error} />
+      {t.error != null && (
+        <p>
+          Review the job input or choose local extraction. No request will be
+          resubmitted automatically.
+        </p>
+      )}
       <div className="row mt-6">
         <span className="flex items-center gap-2 text-sm">
           <ShieldCheck />
           {allow
             ? "Only job text authorized for Groq"
-            : "Your documents stay on this device"}
+            : "No external processing authorized for the next request"}
         </span>
         <button
           className="primary"

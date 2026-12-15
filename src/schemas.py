@@ -52,6 +52,20 @@ class Extraction:
     by_priority: dict[str, int] = field(default_factory=dict)
     by_category: dict[str, int] = field(default_factory=dict)
     elapsed_ms: float = 0
+    status: str = "LIMITED_VOCABULARY"
+    inadequate: bool = False
+    accepted: int = 0
+    rejected: int = 0
+    duplicates: int = 0
+    sections: dict[str, str] = field(default_factory=dict)
+    uncovered_lines: list[int] = field(default_factory=list)
+    chunks: int = 0
+    requests: int = 0
+    corrective: int = 0
+    retries: int = 0
+    deferrals: int = 0
+    usage: dict[str, int] = field(default_factory=dict)
+    diagnostics: list[dict[str, int | str | float | bool]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

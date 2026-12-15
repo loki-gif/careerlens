@@ -57,7 +57,14 @@ const report = {
   analysis_id: "demo",
   metadata: {
     warnings: [],
-    extraction: { method: "curated", warnings: ["Limited terms"] },
+    extraction: {
+      method: "curated",
+      status: "LIMITED_VOCABULARY",
+      sections: { "1": "local" },
+      diagnostics: [],
+      uncovered_lines: [],
+      warnings: ["Limited terms"],
+    },
   },
   alignment: {
     assessable_alignment: 0.7,
@@ -100,8 +107,11 @@ const preview = {
   analysis_id: "demo",
   preview_token: "temporary",
   provider: "Groq",
+  model: "controlled",
   warnings: [],
-  contexts: [{ requirement: "SQL", guidance: [], evidence: [] }],
+  contexts: [
+    { constraints: [], requirement: "SQL", guidance: [], evidence: [] },
+  ],
 };
 const item = {
   title: "Actual advice",
@@ -278,7 +288,7 @@ it("shows safe missing citation error", async () => {
 it("resolves exact evidence", async () => {
   server.use(
     http.get(id + "/evidence/E1", () =>
-      json({ analysis_id: "demo", statement, links: [] }),
+      json({ analysis_id: "demo", evidence_id: "E1", statement, links: [] }),
     ),
   );
   start("evidence");
@@ -443,4 +453,53 @@ it.each([
   await click("Analyze resume");
   await find(new RegExp(code + ".*ref-1"));
   expect(calls).toBe(1);
+});
+it.each([1.01, -0.01, "70%", undefined])(
+  "rejects invalid coverage %s",
+  async (coverage) => {
+    server.use(
+      http.get(id, () =>
+        json({ ...report, alignment: { ...report.alignment, coverage } }),
+      ),
+    );
+    start("overview");
+    await find(/Unexpected API response/);
+  },
+);
+it("prioritizes partial processing and offers review without submission", async () => {
+  const spy = vi.spyOn(api, "create");
+  server.use(
+    http.get(id, () =>
+      json({
+        ...report,
+        metadata: {
+          warnings: ["Limited terms"],
+          extraction: {
+            ...report.metadata.extraction,
+            status: "PARTIAL_EXTRACTION",
+            method: "dynamic",
+            sections: { 1: "failed" },
+          },
+        },
+      }),
+    ),
+  );
+  start("overview");
+  await find(/Partial extraction/);
+  expect(screen.getAllByText("Limited terms")).toHaveLength(1);
+  await find("Review extracted requirements");
+  expect(spy).not.toHaveBeenCalled();
+});
+it("hides empty charts and keeps submitted evidence accessible", async () => {
+  server.use(
+    http.get(id, () =>
+      json({
+        ...report,
+        alignment: { ...report.alignment, assessable_alignment: null },
+      }),
+    ),
+  );
+  start("overview");
+  await find(/Insufficient extracted/);
+  expect(screen.queryByText("Coverage by priority")).toBeNull();
 });

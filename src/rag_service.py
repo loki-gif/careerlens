@@ -56,6 +56,8 @@ def recommend(result, options: RagConfig | None = None, *, model=None,
         abstain("Review job extraction before generating advice")
         return report
     scope = f"{method} extraction only. Completeness unknown."
+    if info and info.status == "PARTIAL_EXTRACTION":
+        scope += " Partial extraction. Review unprocessed sections."
     if info and (info.fallback or any("unprocessed" in w or "reject" in w.lower() for w in warnings)):
         scope += " Check omissions before acting."
     if method == "curated":

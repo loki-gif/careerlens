@@ -617,3 +617,30 @@ pre {
 .mobile button:hover:enabled {
   background: #244352;
 }
+.scope {
+  border-left: 4px solid #53728b;
+}
+.scope.review {
+  border-left-color: #ac6518;
+  background: #fffbf4;
+}
+.scope details {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.distribution[data-tone="review"] meter::-webkit-meter-optimum-value {
+  background: #876132;
+}
+.distribution[data-tone="negative"] meter::-webkit-meter-optimum-value {
+  background: #a34148;
+}
+.distribution[data-tone="review"] meter::-moz-meter-bar {
+  background: #876132;
+}
+.distribution[data-tone="negative"] meter::-moz-meter-bar {
+  background: #a34148;
+}
+.metrics[data-empty="true"] > div:first-child {
+  background: #f5f2eb;
+  color: #614717;
+}

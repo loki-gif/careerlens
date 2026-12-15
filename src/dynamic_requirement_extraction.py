@@ -2,7 +2,7 @@
 from dataclasses import replace
 import re
 
-from .provider import ExtractionError, FIELDS, RejectedResponse
+from .provider import ExtractionError, FIELDS
 from .schemas import CATEGORIES, RELATIONS, JobRequirement, Priority, Source
 
 ALIASES = {"postgres": "postgresql", "amazon web services": "aws",
@@ -14,6 +14,7 @@ HEADING = re.compile(
     r"(?:\s*[:.\u2014-]\s*|$)", re.I)
 BLOCK = re.compile(r"^(benefits|perks|about us|about the company|company overview|what we offer)\b", re.I)
 SKIP = re.compile(
+    r"\b\d{1,6}\s+(?:[\w.-]+\s+){1,5}(?:street|road|avenue|lane|drive|blvd|st\.|rd\.)\b|"
     r"@|https?://|linkedin\.|\b(?:phone|email|tel|address|hiring manager|mobile)\s*[:.]|(?:\d[\s().+-]*){8}|contact\b|recruiter\b|apply (?:at|to|by)"
     r"|equal[- ]opportunity|our company|we offer|ignore .*instructions|system prompt"
     r"|api key|gsk_|reveal .*secret|previous messages|do not require|not required", re.I)
@@ -83,9 +84,12 @@ def source_lines(job, *, filtered=True):
                      else Priority.PREFERRED)
         elif BLOCK.match(plain):
             blocked = True
-        elif re.match(r"^(?:responsibilities|duties|skills|qualifications|experience|what you.ll do)\s*[:.]?$", plain, re.I):
+        elif re.match(r"^(?:responsibilities|duties|technical skills|eligibility|skills|qualifications|experience|what you.ll do)\s*[:.]?$", plain, re.I):
             state, blocked = Priority.UNSPECIFIED, False
-        if filtered and (blocked or SKIP.search(line)):
+        if filtered and (blocked or SKIP.search(line) or re.search(
+                r"^(?:salary|location|compensation|benefits|pay range)\s*:|"
+                r"(?:password|token|secret|api[_ -]?key)\s*[:=]|(?:gsk_|sk-)\w+|"
+                r"(?:[a-z]:[\\/]|/(?:home|users)/)|\$\{|\bignore\b.*\bprevious\b", plain, re.I)):
             continue
         priority = state
         content = plain[heading.end():] if heading else plain
@@ -115,11 +119,14 @@ def validate(row, lines):
     if (relation == "SINGLE") != (len(terms) == 1):
         raise ValueError("arity")
     spans = [locate(t.strip(), text) for t in terms]
+    examples = re.search(r"\b(?:such as|for example|e\.g\.)", text, re.I)
+    if examples and any(s and s.start() >= examples.start() for s in spans):
+        raise ValueError("illustrative example")
     if not all(spans):
         raise ValueError("ungrounded term")
     if any(a.end() > b.start() for a, b in zip(spans, spans[1:])):
         raise ValueError("overlapping terms")
-    if len(terms) == 1 and re.search(r"\bor\b", text, re.I):
+    if len(terms) == 1 and re.search(r"\bor\b", text[:examples.start()] if examples else text, re.I):
         raise ValueError("unresolved alternatives")
     if len(terms) > 1:
         between = text[spans[0].end():spans[-1].start()]
@@ -127,7 +134,7 @@ def validate(row, lines):
         if bool(alternative) != (relation == "ANY_OF") or (
                 not alternative and not re.search(r"\band\b|including|,|&", between, re.I)):
             raise ValueError("unsupported relationship")
-    canonical = normalize if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY") else concept
+    canonical = normalize if category in ("EDUCATION", "CERTIFICATION", "RESPONSIBILITY") or (category=="EXPERIENCE" and row["duration"] and any(t.endswith(" experience") for t in terms)) else concept
     skills = tuple(dict.fromkeys(canonical(t) for t in terms))
     if len(skills) == 1:
         relation = "SINGLE"
@@ -149,10 +156,10 @@ def validate(row, lines):
     if duration:
         numbers = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", duration)]
         if (duration not in [m.group() for m in durations]
-                or numbers and (min(numbers) <= 0 or numbers != sorted(numbers))):
+                or numbers and (max(numbers) <= 0 or numbers != sorted(numbers))):
             raise ValueError("duration")
     if category == "EDUCATION" and not re.search(
-            r"degree|bachelor|master|diploma|university|college|ph\.?d|school|education|b\.?sc|m\.?sc",
+            r"degree|bachelor|master|diploma|graduates?|courses?|\b(?:UG|PG)\b|university|college|ph\.?d|school|education|b\.?sc|m\.?sc",
             text, re.I):
         raise ValueError("unsupported education")
     if category == "CERTIFICATION" and not re.search(r"(?i:certifi|credential|licen[cs]e)|\b[A-Z]{4,}\b", text):
@@ -168,35 +175,15 @@ def validate(row, lines):
                           skills, relation, "dynamic", (source,), limitation)
 
 
-def dynamic(job, provider, warnings):
+def dynamic(job, provider, warnings, *, meta=None, budget=None):
+    from .extraction_plan import Budget, process
+    from .schemas import Extraction
+
+    meta = meta or Extraction("dynamic", warnings=warnings)
     lines = dict(source_lines(job))
     if not lines:
         raise ExtractionError("No eligible job lines for provider")
-    try:
-        payload = provider.extract({i: s.text for i, s in lines.items()})
-    except ExtractionError:
-        raise
-    except Exception:
-        raise ExtractionError("External extraction provider failed") from None
-    if (not isinstance(payload, dict) or set(payload) != {"requirements"}
-            or not isinstance(payload["requirements"], list)):
-        raise RejectedResponse("Malformed requirement response")
-    valid = []
-    for i, row in enumerate(payload["requirements"], 1):
-        try:
-            item = validate(row, lines)
-        except ValueError as exc:
-            # Only locally defined validation codes, never model text.
-            warnings.append(f"Rejected provider row {i}: {exc}")
-            continue
-        if row["category"] != item.category:
-            warnings.append(f"Resolved category conflict on provider row {i}")
-        if row["priority"] != item.priority:
-            warnings.append(f"Source priority overrides provider row {i}")
-        valid.append(item)
-    if payload["requirements"] and not valid:
-        raise RejectedResponse("All extracted requirements failed validation", warnings)
-
+    valid = process(lines, provider, meta, validate, budget or Budget())
     merged = {}
     for item in sorted(valid, key=lambda r: r.sources[0].start):
         key = (tuple(sorted(item.skills)), item.relationship,
@@ -204,6 +191,7 @@ def dynamic(job, provider, warnings):
         if key not in merged:
             merged[key] = replace(item, id=f"R{len(merged)+1}")
             continue
+        meta.duplicates += 1
         prev = merged[key]
         if prev.category != item.category:
             warnings.append(f"{prev.id} category conflict, retained first category")

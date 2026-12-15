@@ -34,6 +34,10 @@ class Configuration(Versioned):
     scoring_policy: str
     embedding_model: str
     privacy: str
+    provider_authentication: str = "unverified"
+    provider_reachability: str = "unverified"
+    extraction_model: str | None = None
+    strict_schema_support: str = "unverified"
 
 
 class ErrorDetail(BaseModel):
@@ -41,6 +45,7 @@ class ErrorDetail(BaseModel):
     message: str
     request_id: str
     retryable: bool
+    diagnostics: list[dict[str, int | str | float | bool]] | None = None
 
 
 class Problem(BaseModel):

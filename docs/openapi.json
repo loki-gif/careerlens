@@ -466,6 +466,17 @@
             "title": "External Recommendations Configured",
             "type": "boolean"
           },
+          "extraction_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Model"
+          },
           "extraction_modes": {
             "items": {
               "type": "string"
@@ -489,6 +500,16 @@
             "title": "Privacy",
             "type": "string"
           },
+          "provider_authentication": {
+            "default": "unverified",
+            "title": "Provider Authentication",
+            "type": "string"
+          },
+          "provider_reachability": {
+            "default": "unverified",
+            "title": "Provider Reachability",
+            "type": "string"
+          },
           "recommendation_modes": {
             "items": {
               "type": "string"
@@ -503,6 +524,11 @@
           },
           "scoring_policy": {
             "title": "Scoring Policy",
+            "type": "string"
+          },
+          "strict_schema_support": {
+            "default": "unverified",
+            "title": "Strict Schema Support",
             "type": "string"
           },
           "supported_formats": {
@@ -697,6 +723,36 @@
             "title": "Code",
             "type": "string"
           },
+          "diagnostics": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostics"
+          },
           "message": {
             "title": "Message",
             "type": "string"
@@ -837,6 +893,11 @@
       },
       "Extraction": {
         "properties": {
+          "accepted": {
+            "default": 0,
+            "title": "Accepted",
+            "type": "integer"
+          },
           "by_category": {
             "additionalProperties": {
               "type": "integer"
@@ -850,6 +911,49 @@
             },
             "title": "By Priority",
             "type": "object"
+          },
+          "chunks": {
+            "default": 0,
+            "title": "Chunks",
+            "type": "integer"
+          },
+          "corrective": {
+            "default": 0,
+            "title": "Corrective",
+            "type": "integer"
+          },
+          "deferrals": {
+            "default": 0,
+            "title": "Deferrals",
+            "type": "integer"
+          },
+          "diagnostics": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "duplicates": {
+            "default": 0,
+            "title": "Duplicates",
+            "type": "integer"
           },
           "elapsed_ms": {
             "default": 0,
@@ -871,6 +975,11 @@
               }
             ],
             "title": "Fallback Reason"
+          },
+          "inadequate": {
+            "default": false,
+            "title": "Inadequate",
+            "type": "boolean"
           },
           "method": {
             "default": "curated",
@@ -899,9 +1008,50 @@
             ],
             "title": "Provider"
           },
+          "rejected": {
+            "default": 0,
+            "title": "Rejected",
+            "type": "integer"
+          },
           "requested_mode": {
             "title": "Requested Mode",
             "type": "string"
+          },
+          "requests": {
+            "default": 0,
+            "title": "Requests",
+            "type": "integer"
+          },
+          "retries": {
+            "default": 0,
+            "title": "Retries",
+            "type": "integer"
+          },
+          "sections": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "object"
+          },
+          "status": {
+            "default": "LIMITED_VOCABULARY",
+            "title": "Status",
+            "type": "string"
+          },
+          "uncovered_lines": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Uncovered Lines",
+            "type": "array"
+          },
+          "usage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Usage",
+            "type": "object"
           },
           "warnings": {
             "items": {

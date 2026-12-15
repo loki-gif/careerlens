@@ -1,0 +1,91 @@
+import { Link } from "react-router";
+import type { Report } from "./api";
+import { pretty } from "./ui";
+
+export function Scope({ a }: { a: Report }) {
+  const e = a.metadata.extraction;
+  if (!e) return null;
+  const states = Object.values(e.sections ?? {});
+  const processed = states.filter(
+    (v) => v === "processed" || v === "local",
+  ).length;
+  const partial = e.status === "PARTIAL_EXTRACTION";
+  const limited = e.inadequate || a.alignment.assessable_alignment == null;
+  const warnings = [
+    ...new Set([
+      ...a.metadata.warnings,
+      ...(e.warnings ?? []),
+      ...a.alignment.warnings,
+    ]),
+  ].filter((w) => w !== e.fallback_reason);
+  return (
+    <section className={"panel scope " + (partial || limited ? "review" : "")}>
+      <h2>
+        {limited
+          ? "Insufficient extracted requirements for a meaningful overall assessment."
+          : partial
+            ? "Partial extraction · review before using this report"
+            : e.method === "curated"
+              ? "Limited extraction · 15-skill vocabulary"
+              : "Review extraction scope"}
+      </h2>
+      <p>
+        <strong>{a.results.length} extracted requirements</strong> ·{" "}
+        {e.requested_mode} requested · {e.method} used
+      </p>
+      {e.fallback && (
+        <p>
+          <b>Fallback · {e.fallback_reason}</b>
+        </p>
+      )}
+      {limited && (
+        <p>
+          This result reflects only the extracted requirements. It does not
+          establish that your resume is unsuitable for this job.
+        </p>
+      )}
+      {partial && (
+        <p>
+          Some lines or generated rows could not be processed. Scores and
+          recommendations cover only the accepted subset.
+        </p>
+      )}
+      <p>
+        Processing · {processed} of {states.length} eligible source lines
+        handled. Extraction completeness is unknown. Check for omissions.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Link
+          to={
+            "/analysis/" + encodeURIComponent(a.analysis_id) + "/requirements"
+          }
+        >
+          Review extracted requirements
+        </Link>
+        <Link to="/">Resubmit documents or change mode</Link>
+      </div>
+      <details>
+        <summary>Processing details and limitations</summary>
+        <p>
+          {e.chunks} chunks · {e.requests} requests · {e.rejected} rejected rows
+          · {e.duplicates} merged duplicates · {e.retries} retries
+        </p>
+        {!!e.uncovered_lines?.length && (
+          <p>
+            Possible omissions · no accepted source on eligible job lines{" "}
+            {e.uncovered_lines.join(", ")}
+          </p>
+        )}
+        {e.diagnostics?.map((d, i) => (
+          <p key={i}>
+            Lines {d.first_line}–{d.last_line} · {pretty(String(d.status))}{" "}
+            {d.code} · {d.ms ?? 0} ms
+          </p>
+        ))}
+        {warnings.map((w) => (
+          <p key={w}>{w}</p>
+        ))}
+      </details>
+    </section>
+  );
+}
