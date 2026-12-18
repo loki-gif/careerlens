@@ -25,6 +25,47 @@ RELATIONS = ("SINGLE", "ANY_OF", "ALL_OF")
 
 
 @dataclass(frozen=True)
+class Mention:
+    concept_id: str
+    label: str
+    surface: str
+    start: int
+    end: int
+    category: str
+    ambiguous: bool = False
+
+
+@dataclass
+class Statement:
+    line: int
+    section: str
+    source: Source
+    decision: str = "review"
+    reason: str = ""
+    mentions: list[Mention] = field(default_factory=list)
+    unknown: list[str] = field(default_factory=list)
+    examples: list[str] = field(default_factory=list)
+    cues: list[Source] = field(default_factory=list)
+    selected: bool = False
+    plan: str = "local only"
+
+
+@dataclass
+class LocalScope:
+    version: str
+    fingerprint: str
+    statements: list[Statement] = field(default_factory=list)
+    detected: int = 0
+    local_groups: int = 0
+    enriched: int = 0
+    conflicts: list[str] = field(default_factory=list)
+    local_ms: float = 0
+    planning_ms: float = 0
+    provider_ms: float = 0
+    enrichment: str = "disabled"
+
+
+@dataclass(frozen=True)
 class JobRequirement:
     id: str
     text: str
@@ -72,6 +113,7 @@ class Extraction:
     omission_requests: int = 0
     rejected_lines: list[int] = field(default_factory=list)
     planned_processed: bool = False
+    local: LocalScope | None = None
     retries: int = 0
     deferrals: int = 0
     usage: dict[str, int] = field(default_factory=dict)

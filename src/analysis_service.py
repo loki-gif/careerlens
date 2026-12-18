@@ -51,7 +51,8 @@ def analyze_texts(resume_text: str, job_description_text: str, *,
 
     stage = "requirement extraction"
     try:
-        requirements, extraction = extract_job(job_description_text, config.extraction_mode, provider)
+        requirements, extraction = extract_job(job_description_text, config.extraction_mode, provider,
+                                               allow_external_job=config.allow_external_job)
 
         stage = "resume evidence extraction"
         hybrid = config.matching_mode == "hybrid"

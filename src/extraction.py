@@ -28,12 +28,15 @@ def curated(job):
     return result
 
 
-def extract_job(job: str, mode="curated", provider: Provider | None = None, *, budget=None):
+def extract_job(job: str, mode="curated", provider: Provider | None = None, *, budget=None, allow_external_job=False):
     if not job.strip() or mode not in MODES:
         raise ValueError("Expected nonempty job text and a supported mode.")
     start = perf_counter()
     meta = Extraction(mode)
-    if mode != "curated":
+    if mode in ("local", "hybrid"):
+        from .local_requirement_extraction import extract_local
+        items = extract_local(job, meta, provider, allow_external_job is True, budget)
+    elif mode != "curated":
         provider = provider or Groq()
         meta.provider, meta.model = provider.name, provider.model
         try:
@@ -47,11 +50,15 @@ def extract_job(job: str, mode="curated", provider: Provider | None = None, *, b
             meta.warnings.append(f"Using curated fallback: {meta.fallback_reason}")
     if meta.method == "curated":
         items = curated(job)
-    lines = dict(source_lines(job))
+    if meta.local:
+        lines = {}
+    else:
+        lines = dict(source_lines(job))
     if not meta.sections:
         meta.sections = dict.fromkeys(lines, "local")
     meta.sections = {str(k):v for k,v in meta.sections.items()}
-    meta.uncovered_lines = uncovered(lines, items)
+    if not meta.local:
+        meta.uncovered_lines = uncovered(lines, items)
     meta.accepted = len(items)
     meta.inadequate = (not items or all(r.category in ("SOFT_SKILL","OTHER") for r in items)
                        or (len(meta.uncovered_lines)>=6 and len(items)<=2))

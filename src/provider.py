@@ -111,6 +111,9 @@ class Groq:
     def extract(self, lines):
         priorities = getattr(self, "line_priorities", {})
         prompt = PROMPT
+        if getattr(self,"enrichment",False):
+            prompt += ("\nEnrichment v1. Propose only an explicitly named single tool or technology per "
+                       "numbered line. Return its exact name. Abstain with an empty array when uncertain.")
         if getattr(self, "correction", False):
             prompt += "\nRecheck these missed lines only. Verify arity, examples and exact source spans."
         if priorities:

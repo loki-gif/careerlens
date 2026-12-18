@@ -17,6 +17,12 @@ def report(result):
           f"| Unique: {meta.unique_evidence_count} | Matches: {meta.match_count}")
     print("Matching:", meta.matching_mode)
     info = meta.extraction
+    if info.local:
+        scope = info.local
+        print(f"Taxonomy {scope.version} | local {scope.local_groups} | enriched {scope.enriched} | {scope.enrichment}")
+        for statement in scope.statements:
+            if statement.decision == "review":
+                print(f"Review job line {statement.line}: {statement.reason}")
     print(f"Extraction: {info.requested_mode} -> {info.method} | Fallback: {info.fallback}")
     for warning in meta.warnings:
         print("Warning:", warning)
@@ -106,6 +112,8 @@ def main(argv=None):
     parser.add_argument("--format", choices=["text", "json"], default="text")
     parser.add_argument("--output", type=Path, help="Save JSON to a new file")
     parser.add_argument("--extraction-mode", choices=MODES, default="curated")
+    parser.add_argument("--allow-external-job", action="store_true",
+                        help="Authorize optional hybrid enrichment of selected job text only.")
     parser.add_argument("--matching-mode", choices=MATCHING_MODES, default="semantic")
     parser.add_argument("--scoring", action="store_true", help="Score hybrid assessments locally")
     parser.add_argument("--recommendations", choices=RECOMMENDATIONS, default="disabled")
@@ -124,6 +132,7 @@ def main(argv=None):
     try:
         result = analyze_documents(args.resume, args.job,
                                    config=AnalysisConfig(extraction_mode=args.extraction_mode,
+                                                         allow_external_job=args.allow_external_job,
                                                          matching_mode=args.matching_mode, scoring=args.scoring,
                                                          recommendations=options))
         if args.output or args.format == "json":

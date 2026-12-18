@@ -9,7 +9,7 @@ else:
     from scoring_config import ScoringPolicy
 
 MATCHING_MODES = ("semantic", "hybrid")
-MODES = ("curated", "dynamic", "auto")
+MODES = ("curated", "dynamic", "auto", "local", "hybrid")
 MODEL_NAME = "all-MiniLM-L6-v2"
 MIN_SIMILARITY = 0.35
 MODERATE_MATCH_THRESHOLD = 0.40
@@ -34,6 +34,7 @@ class AnalysisConfig:
     scoring_policy: ScoringPolicy = ScoringPolicy()
 
     recommendations: RagConfig = RagConfig()
+    allow_external_job: bool = False
 
     def __post_init__(self):
         if not isinstance(self.recommendations, RagConfig) or (self.recommendations.mode != "disabled" and not self.scoring):
@@ -46,6 +47,8 @@ class AnalysisConfig:
             raise ValueError("Unknown matching mode.")
         if type(self.hybrid_min_similarity) not in (float, int) or not 0 <= self.hybrid_min_similarity <= 1:
             raise ValueError("Expected hybrid_min_similarity in [0, 1].")
+        if type(self.allow_external_job) is not bool:
+            raise ValueError("Expected explicit boolean job authorization.")
         if self.extraction_mode not in MODES:
             raise ValueError("Unknown extraction mode.")
         if not isinstance(self.model_name, str) or not self.model_name.strip():

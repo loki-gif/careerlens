@@ -45,6 +45,8 @@ def member_result(member, req, records, scores, config):
     denied = any(c.assessment.quality == "NEGATED" for c in candidates)
     if any(c.assessment.reason == "MIXED" for c in candidates):
         outcome, reason = UNKNOWN, "Review conflicting mentions within a statement."
+    elif req.method in ("local_rule","local_taxonomy","reconciled") and req.category=="OTHER":
+        outcome, reason = UNKNOWN, "Administrative eligibility needs manual verification."
     elif req.category in REVIEW:
         outcome, reason = UNKNOWN, f"{req.category}: review the behavior and scope manually."
     elif any(q.status not in ("MET", "COMPLETED") for q in constraints):
@@ -86,7 +88,7 @@ def hybrid_match(requirements, records, config, model=None):
     groups = [r.skills or ((r.text,) if r.relationship == "SINGLE" else ()) for r in requirements]
     # A duty can contain a narrow exact identity. Keep the action for semantic retrieval.
     def query(req, term):
-        if req.method == "dynamic" and req.category == "RESPONSIBILITY" and req.source_text:
+        if req.method in ("dynamic","local_taxonomy","local_rule","reconciled") and req.category == "RESPONSIBILITY" and req.source_text:
             return req.source_text
         return term
 

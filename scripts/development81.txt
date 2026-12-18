@@ -1,0 +1,61 @@
+# Product engineering
+@Required qualifications:
+R T C++&C# :: Experience with C++ and C#.
+R T React Native :: Build interfaces using React Native.
+R T Node.js :: Node.js
+R P PostgreSQL :: Experience with Postgres.
+@Nice to have:
+P P GCP|AWS :: Either Google Cloud Platform or Amazon Web Services.
+@We use Kubernetes internally.
+@Salary: Competitive
+# Operations
+@Essential skills:
+R P Docker&Kubernetes :: Both Docker and Kubernetes
+R P Jenkins|GitHub Actions :: One of Jenkins or GitHub Actions
+R P AWS :: Experience with AWS services such as ECS and Fargate.
+R T load balancers :: Configure load balancers, e.g. ALB and NLB.
+R O Immediate full-time availability :: Immediate full-time availability is required.
+@You will receive training in Azure.
+@Python experience is not required.
+# Analytics
+@Minimum qualifications:
+R T Python;R P AWS|GCP :: Python and either AWS or GCP.
+R P Power BI :: Create charts in Power BI.
+R E SQL/2+ years :: 2+ years of SQL experience.
+R T R :: Statistical programming in R.
+@Go to the office in spring.
+@We excel at customer support.
+@Preferred:
+P T Scala//Advanced :: Advanced Scala
+# Security
+@Eligibility:
+U B Computer Science|Information Technology :: Degree in Computer Science or Information Technology.
+U E experience/0–2 years :: 0–2 years of experience.
+@Responsibilities:
+U R Document operational incidents :: Document operational incidents.
+U T firewalls&security groups :: Review firewalls and security groups.
+@Preferred:
+P C CISSP :: CISSP certification
+? NimbusForge :: Experience with NimbusForge
+# Negative examples
+@About us
+@We use Java and Rust.
+@Requirements:
+R P Docker :: Docker experience.
+@Experience with Docker.
+@Python is not required.
+@Go to lunch.
+@Rust on equipment is common.
+@Please react to feedback.
+@Location: Spring Valley
+@Apply at our portal.
+# Pipelines
+@Responsibilities:
+U P Apache Airflow :: Schedule ingestion with Apache Airflow.
+U P Apache Spark :: Maintain Apache Spark services.
+U T Python&SQL :: Use Python and SQL.
+U P monitoring tools :: Maintain monitoring tools like Prometheus and Grafana.
+@Preferred qualifications:
+P P Azure :: Azure is a plus.
+@Benefits:
+@Training in Excel is provided.
