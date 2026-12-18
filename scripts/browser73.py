@@ -82,7 +82,7 @@ def serve(args):
                     ledger["next"]=perf_counter()+8
         Groq._complete=authorized
 
-    if args.mode=="controlled":
+    if args.mode in ("controlled","nlp"):
         # Fail closed even if a future test forgets to stub a transport.
         def forbidden(*_):
             raise AssertionError("External transport disabled")
@@ -103,6 +103,10 @@ def serve(args):
                 raise RejectedResponse("Malformed provider response")
             if "SLOW" in lines.values():
                 sleep(2)
+            if args.mode=="nlp":
+                assert lines=={3:"Experience with NimbusForge"}
+                return {"requirements":[dict(line=3,skills=["NimbusForge"],relationship="SINGLE",
+                    category="TOOL_OR_PLATFORM",duration=None,proficiency=None,priority="REQUIRED")]}
             payload = Scripted(labels).extract(lines)
             if "CORRECTION LAB Engineer" in lines.values():
                 payload["requirements"][0]["relationship"] = "ANY_OF"
@@ -160,7 +164,7 @@ def launch(args):
     for folder in ["screenshots","performance","traces","reports","live"]:
         (OUT/folder).mkdir(exist_ok=True,parents=True)
     prepare()
-    if args.mode=="controlled":
+    if args.mode in ("controlled","nlp"):
         (OUT/"reports/calls.log").write_text("")
     env=dict(os.environ,HF_HUB_OFFLINE="1",VITE_API_URL=f"http://{HOST}:{args.api}")
     if args.mode!="live":
@@ -198,7 +202,8 @@ def launch(args):
 
 def summarize():
     from .evaluate74 import replay
-    replay()
+    if OUT.name=="phase74":
+        replay()
     for path in (OUT/"performance").glob("*.jsonl"):
         groups=defaultdict(list)
         for line in path.read_text().splitlines():
@@ -211,7 +216,7 @@ def summarize():
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--mode",choices=["local","controlled","live"],default="controlled")
+    parser.add_argument("--mode",choices=["local","controlled","live","nlp"],default="controlled")
     parser.add_argument("--api",type=int,default=8173)
     parser.add_argument("--web",type=int,default=5273)
     parser.add_argument("--ttl",type=int,default=900)
@@ -219,6 +224,9 @@ if __name__=="__main__":
     parser.add_argument("--serve",action="store_true",help=argparse.SUPPRESS)
     parser.add_argument("--report-only",action="store_true")
     args=parser.parse_args()
+    if args.mode=="nlp":
+        OUT=Path("outputs/phase81")
+        FIXTURES=OUT/"fixtures"
     if args.mode=="live" and not args.serve and not args.report_only:
         if any((OUT/"live"/name).exists() for name in
                (["short.json","devops.json"] if args.permission=="job" else ["resume.json"])):

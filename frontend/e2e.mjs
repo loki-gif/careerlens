@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
-const out = "../outputs/phase74/",
+const out = mode === "nlp" ? "../outputs/phase81/" : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -50,7 +50,7 @@ for (const channel of mode === "local"
     await context.tracing.start({ screenshots: true, snapshots: true });
   const active = new Set();
   let stage = "startup";
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(mode === "nlp" ? 90000 : 15000);
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).first();
   const text = (name) => page.getByText(name, { exact: true }).first();
@@ -290,7 +290,50 @@ for (const channel of mode === "local"
       assert.ok((await fetch("http://127.0.0.1:" + port + "/health")).ok);
       log("health", performance.now() - t);
     }
-    if (mode === "local") {
+    if (mode === "nlp") {
+      for (const key of ["short","devops","analytics","review","approved"]) {
+        stage = key;
+        const hybrid = ["review","approved"].includes(key);
+        await form(hybrid || key === "analytics" ? "lab.txt" : "group.txt",
+          hybrid ? "Required:\nPython\nExperience with NimbusForge" :
+          key === "analytics" ? "Required:\nPython\nSQL" : key + ".txt");
+        await page.getByLabel("Extraction mode").selectOption(hybrid ? "hybrid" : "local");
+        if (key === "approved") await page.getByRole("checkbox").check();
+        const a = await submit(), e = a.metadata.extraction;
+        assert.equal(e.method, key === "approved" ? "hybrid" : "local");
+        assert.equal(calls("job"),key === "approved" ? 1 : 0);
+        assert.equal(calls("rag"),0);
+        await page.locator("summary").filter({hasText:/Local NLP/}).first().click();
+        if (key === "short") {
+          assert.equal(a.results.length,8);
+          assert.ok(Math.abs(a.alignment.assessable_alignment-1/3)<1e-6);
+        }
+        if (key === "devops") {
+          assert.equal(e.local.statements.filter(s=>s.examples.length).length,4);
+          await text("Requirements").click();
+          await page.locator("summary").filter({hasText:/argo/i}).first().click();
+        }
+        if (key === "analytics") {
+          await text("Evidence explorer").click();
+          await page.locator(".cite").first().click();
+          await page.getByRole("dialog").locator("blockquote").waitFor();
+          await shot("evidence");
+          await page.keyboard.press("Escape");
+          await text("Gap analysis").click();
+          await page.locator("article a").filter({hasText:/SQL/i}).first().waitFor();
+          await shot("gaps");
+          await advice(a);
+          const dl=page.waitForEvent("download");
+          await button("Export JSON").click();
+          const exported=JSON.parse(readFileSync(await (await dl).path(),"utf8"));
+          assert.deepEqual(exported.alignment,a.alignment);
+          assert.ok(!JSON.stringify(exported).includes("preview_token"));
+        }
+        await shot(key);
+        await remove(a);
+        check(key+" · "+a.results.length+" groups · "+e.method);
+      }
+    } else if (mode === "local") {
       for (const [resume, role] of [
         ["txt", "txt"],
         ["pdf", "pdf"],

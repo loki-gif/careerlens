@@ -478,6 +478,19 @@ it.each([1.01, -0.01, "70%", undefined])(
     await find(/Unexpected API response/);
   },
 );
+it("renders local conflicts and review terms separately from scored groups",async () => {
+  server.use(http.get(id,()=>json({...report,metadata:{warnings:[],extraction:{
+    ...report.metadata.extraction,method:"local",requested_mode:"hybrid",
+    local:{version:"1.0.0",enrichment:"not authorized",conflicts:["Priority conflict"],
+      statements:[{line:1,decision:"review",source:{text:"NimbusForge",start:0,end:11},
+      examples:[],unknown:["NimbusForge"],reason:"unknown technology",plan:"manual review"}]}
+  }}})));
+  start("overview");
+  fireEvent.click(await find(/Local NLP · 1.0.0/));
+  await find("Priority conflict");
+  await find(/Unknown terms for review/);
+  await find(/not authorized/);
+});
 it("prioritizes partial processing and offers review without submission", async () => {
   const spy = vi.spyOn(api, "create");
   server.use(
