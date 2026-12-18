@@ -1,4 +1,10 @@
-# Extraction reliability | Phase 7.4
+# Extraction reliability
+
+## Phase 8.1
+
+Local extraction preserves evidence-free review terms and original offsets. Hybrid may return method local with no calls, rejected proposals or provider failure. Check status, local.enrichment and fallback together. ALL_PLANNED_SECTIONS_PROCESSED does not establish semantic completeness. [Decision rules](LOCAL_NLP_ARCHITECTURE.md) and [error counts](PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md).
+
+## Phase 7.4 archive
 
 ## Semantic validation and recovery
 

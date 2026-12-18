@@ -1,5 +1,9 @@
 # CareerLens frontend
 
+## Phase 8.1 extraction
+
+Select Local NLP for offline job processing or Hybrid NLP + AI for local processing with optional named-tool enrichment. Inspect the local details on the overview and open Requirements for group provenance. Permission for job extraction never approves resume guidance. From the repository root run `python -m scripts.browser73 --mode nlp` with cached MiniLM, Edge and installed frontend dependencies. This uses synthetic fixtures and blocks the external transport. [Results](../docs/PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md).
+
 ## Phase 7.3 | Local verification
 
 See the [testing guide](../docs/FULL_STACK_TESTING_GUIDE.md) for startup checks, isolated browser runs and provider permissions. Run python -m scripts.browser73 --mode local from the repository root with cached MiniLM. Run controlled separately with --ttl 30. Inspect generated browser JSON before reporting engine coverage.

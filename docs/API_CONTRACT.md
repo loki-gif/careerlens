@@ -1,5 +1,9 @@
 # CareerLens local API v1
 
+## Phase 8.1 additions
+
+GET /api/v1/configuration returns taxonomy_available, taxonomy_version and enrichment_available. POST /api/v1/analyses accepts extraction_mode local or hybrid as well as curated, dynamic and auto. Use multipart allow_external_job=true only with explicit job approval. Local ignores that permission. Hybrid works without it. The response metadata.extraction.local includes statement decisions, conflicts, timings and counts. A filtered statement can have empty text and zero width. Unknowns are review-only. Group method and extraction method have different scopes. No change to recommendation preview tokens, expiry, deletion or export privacy. See [OpenAPI](openapi.json).
+
 ## Phase 7.4 additions
 
 metadata.extraction adds initial_accepted (validated rows before recovery and merging), initial_uncovered, recovered_lines, recovered (validated corrective rows), remaining_rejected, category_conflicts, semantic_requests, omission_requests, rejected_lines and planned_processed. Accepted is still the final unique group count. Rejected includes all attempts. Remaining rejections subtract at most one original rejection per recovered line. Corrective counts length splits. Retries count transport retries. Requests includes transport attempts. Diagnostics phase identifies initial, semantic or omission batches. Global line numbers start at one.

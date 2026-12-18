@@ -1,4 +1,14 @@
-# CareerLens status | 15 December 2026
+# CareerLens status
+
+## Phase 8.1 | 18 December 2026
+
+**Completed.** Packaged and verified taxonomy 1.0.0, deterministic local groups and review decisions, optional constrained enrichment, API, React, frozen evaluation and browser flows. [Measurement record](PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md).
+
+**Verified.** 554 offline Python passes, three skipped, two cached integrations and 39 frontend passes. Five synthetic Edge scenarios. Holdout 105/116 groups recovered with 107 predictions and all spans valid. DevOps 25/28 canonical hits.
+
+**Risks.** Category and task wording errors, narrow education support, incomplete vocabulary and small synthetic samples. Review decisions do not contribute to alignment. Never infer suitability from incomplete coverage.
+
+**Pending.** Live enrichment value has no measurement. Keep separate job and resume permissions. Use [opt-in steps](HYBRID_EXTRACTION_GUIDE.md) only if authorized. Phase 8.2 read-only-to-editable transition and safe recomputation remain future work. Preserve frozen fixtures and use new data for independent tuning checks.
 
 ## Phase 7.4 | Closed, implemented and live evaluated
 

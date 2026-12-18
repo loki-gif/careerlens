@@ -1,5 +1,9 @@
 # How CareerLens serves a local application
 
+## Phase 8.1 processing
+
+Configuration checks the cached taxonomy. The upload boundary maps local and hybrid directly to AnalysisConfig and passes separate job consent. Local does not request an extraction provider. Hybrid filters job-only proposals and preserves accepted local groups on provider failures. The index is shared within the process. Per-job source decisions remain in the expiring analysis and private exports. [Core flow](LOCAL_NLP_ARCHITECTURE.md).
+
 ## Phase 7.3 | Local verification
 
 The service delegates job-only batching to src/extraction_plan.py. Serial processing shares attempt and time budgets. The API exposes bounded diagnostic fields and preserves the existing in-memory lifecycle. [Design and limitations](EXTRACTION_RELIABILITY.md). The browser harness substitutes providers only in its isolated child process.

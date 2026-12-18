@@ -1,5 +1,9 @@
 # CareerLens browser architecture
 
+## Phase 8.1 processing
+
+New.tsx uses taxonomy availability and clears job approval when mode changes. Scope.tsx shows method, counts, local decisions, conflicts and unknowns. Views.tsx retains sources, groups, illustrative members and contributions. validate.ts checks local decisions and filtered spans before rendering. No client-side scoring or automatic external resubmission. Configuration and reports use regenerated OpenAPI types. [Verification](PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md).
+
 ## Phase 7.3 | Local verification
 
 Scope.tsx renders eligible line processing separately from scored coverage and groups warnings behind disclosure. New.tsx requests job permission independently of recommendation approval. Views.tsx preserves source context for review. validate.ts checks runtime HTTP responses before consumption. [Browser verification](FULL_STACK_TESTING_GUIDE.md) covers retained uploads, late replies and expiry.

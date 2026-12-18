@@ -1,5 +1,9 @@
 # External evaluation plan
 
+## Phase 8.1 frozen evaluation
+
+scripts/development81.txt supplements prior benchmarks. scripts/holdout81.txt was frozen before measurement with 20 independently authored synthetic roles. It is now regression material. Run python -m scripts.evaluate81 freeze before holdout. Report-only uses saved case decisions. See [definitions](PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md). Keep live approvals separate and collect fresh data for subsequent independent evaluation.
+
 ## Phase 7.4 frozen evaluation
 
 Use `python -m scripts.evaluate74` for the reused 38 jobs. The two previously inspected DevOps fixtures belong to development. Run `python -m scripts.evaluate74 --holdout` for the separate 12-role annotated split. The latter has 108 gold groups, no length padding and recurring annotation structures. Its initial fingerprint is in outputs/phase74/holdout/freeze.json. Do not tune on its results and claim independent verification.

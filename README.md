@@ -1,5 +1,20 @@
 # CareerLens
 
+## Phase 8.1 | Local NLP and optional enrichment
+
+Use **Local NLP** for source-aware extraction with the bundled taxonomy and no job provider. **Hybrid NLP + AI** can request help on selected unknowns only with permission. Curated remains the default. External recommendations require independent permission. Review the reported scope before interpreting alignment.
+
+```powershell
+python -m scripts.build_taxonomy
+python -m scripts.evaluate81 freeze
+python -m scripts.evaluate81 development
+python -m scripts.evaluate81 holdout
+```
+
+[Measured results and setup](docs/PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md) · [Taxonomy and license](docs/SKILL_TAXONOMY_GUIDE.md) · [Parser](docs/LOCAL_NLP_ARCHITECTURE.md) · [CLI and permissions](docs/HYBRID_EXTRACTION_GUIDE.md)
+
+Local group F1 was 80.26% on development and 94.17% on a new synthetic holdout. Holdout category agreement was 79.31%. Live hybrid quality is pending. Earlier live results below refer to historical code. Use the matching revision for historical replay.
+
 ## Phase 7.4 | Implemented and live evaluated
 
 [Semantic reliability report](docs/PHASE_07_4_EXTRACTION_SEMANTIC_RELIABILITY_REPORT.md) · [Run and replay](docs/FULL_STACK_TESTING_GUIDE.md)
