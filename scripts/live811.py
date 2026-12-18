@@ -5,7 +5,7 @@ from time import perf_counter, sleep, time
 
 from src.dynamic_requirement_extraction import source_lines, validate
 from src.extraction_plan import Budget, code_for
-from src.local_requirement_extraction import eligible
+from src.local_requirement_extraction import eligible, validate_enrichment
 from src.provider import ExtractionError, Groq
 from src.schemas import Extraction
 from .evaluate811 import (MODEL, OUT, cases, compare, digest, extract_job, freeze, identity,
@@ -60,11 +60,18 @@ class TracedGroq(Groq):
         for row in rows[:30] if isinstance(rows,list) else []:
             # Never persist arbitrary generated text or HTTP responses.
             try:
-                item=validate(row,{i:self.allowed[i] for i in lines})
+                check=validate_enrichment if self.enrichment_mode else validate
+                item=check(row,{i:self.allowed[i] for i in lines})
                 self.proposals.append(dict(line=row["line"],skills=list(item.skills),
                                            category=item.category,relationship=item.relationship))
-            except (ValueError,TypeError,KeyError):
-                self.proposals.append(dict(rejection="schema or source validation"))
+            except (ValueError,TypeError,KeyError) as exc:
+                # Keep only reviewed validator labels. Provider strings stay outside traces.
+                reason=str(exc)
+                allowed={"fields","source","enum","priority","terms","arity","ungrounded term",
+                         "expected single technology","unexpected qualification","duration",
+                         "invalid enrichment constraints","unsupported level","expected exact technology name",
+                         "proficiency","illustrative example","unsupported relationship"}
+                self.proposals.append(dict(rejection=reason if reason in allowed else "validation"))
         return payload
 
 
@@ -75,6 +82,7 @@ def run_case(case, mode, ledger, key):
     allowed=({s.line:s.source for s in local.local.statements if eligible(s)}
              if mode=="hybrid" else dict(source_lines(job)))
     provider=TracedGroq(ledger,key,allowed)
+    provider.enrichment_mode=mode=="hybrid"
     limits=Budget(chars=900,units=10,chunks=3,requests=min(3,ledger.limit-ledger.data["used"]),
                   retries=0,wait=0,seconds=45,rows=30,corrections=0,output_tokens=1024)
     start=perf_counter()
@@ -99,7 +107,10 @@ def run_case(case, mode, ledger, key):
         else:
             used.add(match)
             proposal["accepted"]=items[match].id
+    unmatched=[d for d in report["decisions"] if d["prediction"] and
+               d["prediction"]["method"]=="llm_enriched" and d["decision"] not in ("strict","canonical")]
     report.update(local=baseline,delta=compare(baseline,report),sent=provider.trace,
+                  incorrect_additions=[d["prediction"]["id"] for d in unmatched],
                   proposals=provider.proposals,provider_ms=provider.provider_ms,
                   reconciliation_ms=getattr(meta.local,"reconciliation_ms",None))
     return report
@@ -116,10 +127,12 @@ def summarize(reports):
     for k in ("precision","recall","f1"):
         a,b=(x["metrics"]["canonical"][k] for x in (base,current))
         delta[k]=b-a if None not in (a,b) else None
+    invalid=sum("rejection" in p and p["rejection"]!="duplicate or reconciliation conflict"
+                for p in proposals)
     return dict(local=base,result=current,delta=delta,preservation=1-missing/count if count else None,
                 acceptance=accepted/len(proposals) if proposals else None,
                 rejected=len(proposals)-accepted,accepted=accepted,
-                validation_rejections=sum(p.get("rejection")=="schema or source validation" for p in proposals),
+                validation_rejections=invalid,
                 failures=sum(r["extraction"]["fallback"] or r["counts"]["failed"] for r in reports))
 
 
@@ -141,6 +154,7 @@ def execute(mode, smoke, limit):
              expected=MODEL,identity=stamp))
         print("Pending Groq credentials or expected model configuration")
         return
+    save(ROOT/"availability.json",dict(status="configured",expected=MODEL,identity=stamp))
     data=list(cases())
     for i in [2] if smoke else [2]+[j for j in range(len(data)) if j!=2]:
         key=f"{mode}/{i:02}.json"

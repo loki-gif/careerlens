@@ -1486,6 +1486,11 @@
             "title": "Provider Ms",
             "type": "number"
           },
+          "reconciliation_ms": {
+            "default": 0,
+            "title": "Reconciliation Ms",
+            "type": "number"
+          },
           "statements": {
             "items": {
               "$ref": "#/components/schemas/Statement"

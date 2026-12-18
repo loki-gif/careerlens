@@ -146,6 +146,7 @@ def process(lines, provider, meta, validate, budget):
         meta.diagnostics.append(info)
         if (stopped or meta.chunks >= budget.chunks or meta.requests >= budget.requests
                 or tick-start >= budget.seconds or len(valid)+meta.rejected >= budget.rows
+                or len(chunk)>budget.units
                 or sum(len(s.text)+1 for s in chunk.values()) > budget.chars):
             last = last or ExtractionError("Extraction budget exceeded")
             info.update(code=code_for(last) if stopped else "EXTRACTION_LIMIT_EXCEEDED", status="unprocessed")

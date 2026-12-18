@@ -9,6 +9,8 @@ EXCLUDE = re.compile(r"^(?:about (?:us|the company)|company (?:overview|profile)
 SECTION = re.compile(r"^(responsibilities|duties|technical skills|eligibility|skills|qualifications|"
                      r"experience|education|certifications?|what you.ll do|job description)\s*[:.]?$",re.I)
 IGNORE = re.compile(r"\b(?:we (?:use|offer|provide)|our (?:company|stack|team uses)|"
+                    r"our (?:team|company|platform|engineers?) (?:uses?|runs?|works? with)|"
+                    r"support (?:requests|tickets|hours|services) (?:peak|are|vary|include)|"
                     r"no (?:prior )?.*required|not (?:a )?(?:require|necessary|needed|mandatory)|"
                     r"not required|optional|no need for|without prior|not essential|not necessary|will (?:receive|learn|be trained)|training (?:in|on|provided)|"
                     r"freshers? welcome|apply (?:at|to|via)|salary|location:|equal opportunity)\b",re.I)

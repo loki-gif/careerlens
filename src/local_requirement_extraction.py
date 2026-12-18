@@ -47,10 +47,37 @@ def unknowns(st):
     output=[m[0] for m in UNKNOWN.finditer(head) if free(m) and m[0] not in
             {"AND","OR","MUST","REQUIRED","PREFERRED","THE","PDF","API","APIs","QA","UI","UX"}]
     if not st.mentions and not output:
+        # Descriptive noun phrases remain review-only and never qualify as single tool names.
+        phrase=re.fullmatch(r"(?:experience with|knowledge of|familiarity with) "
+                            r"([a-z][\w-]+(?: [a-z][\w-]+){1,4})\.?",head,re.I)
+        if phrase and not re.search(r"\b(?:and|or)\b",head,re.I):
+            output.append(phrase[1])
         named=re.fullmatch(r"(?:Experience with |Knowledge of |Use )?([A-Z][a-zA-Z0-9.+#-]+)[.]?",head)
         if named and st.section!="general":
             output.append(named[1].rstrip("."))
     return list(dict.fromkeys(output))
+
+
+FIELD = re.compile(r"(?:[a-z]+(?: [a-z]+)? engineering|(?:a )?related (?:fields?|disciplines?)|"
+                   r"equivalent (?:practical |professional )?experience)",re.I)
+
+
+def academic_choice(st,text):
+    """Retain complete fields and their alternatives instead of generic Engineering."""
+    prefix=re.search(r"\b(?:degree|diploma|graduates?|bachelor['\u2019]?s|master['\u2019]?s) in ",text,re.I)
+    if not prefix:
+        return None
+    tail=re.split(r"\s+(?:are welcome|is (?:preferred|required)|required|preferred)$",
+                  text[prefix.end():],flags=re.I)[0]
+    terms=re.split(r"\s+or\s+",tail,flags=re.I)
+    if ("," in tail or re.search(r"\band\b",tail,re.I) or
+            not all(FIELD.fullmatch(t) or any(m.category=="EDUCATION" and
+                    norm(m.surface)==norm(t) for m in st.mentions) for t in terms)):
+        st.reason="unresolved academic specialization"
+        return []
+    st.cues.extend(replace(st.source,text=m[0],start=st.source.start+m.start(),end=st.source.start+m.end())
+                   for m in re.finditer(r"\bor\b",st.source.text,re.I))
+    return [requirement(st,terms,"EDUCATION","ANY_OF" if len(terms)>1 else "SINGLE")]
 
 
 def interpret(st,index,layer):
@@ -73,12 +100,16 @@ def interpret(st,index,layer):
     if full and ADMIN.search(text):
         criterion=re.sub(r"\s+is (?:required|preferred)$","",text,flags=re.I)
         return [requirement(st,[criterion],"OTHER")]
+    cert=full and (re.search(r"\b(?:certification|certified|certificate|licen[sc]e)\b",text,re.I)
+                   or st.section.startswith("certification"))
+    if full and EDU.search(text) and not duration and not cert:
+        academic=academic_choice(st,text)
+        if academic is not None:
+            return academic
     if full and re.search(r"equivalent (?:practical |professional )?experience|currently enrolled|graduation year",text,re.I):
         st.reason="manual eligibility review"
         return []
     degree=full and (EDU.search(text) or st.section=="education")
-    cert=full and (re.search(r"\b(?:certification|certified|certificate|licen[sc]e)\b",text,re.I)
-                   or st.section.startswith("certification"))
     if cert and not any(h.category=="CERTIFICATION" for h in hits):
         st.reason="verify exact credential"
         return []
@@ -122,21 +153,28 @@ def interpret(st,index,layer):
             category="EDUCATION"
         elif duration:
             category="EXPERIENCE"
-        elif st.section in ("duties","responsibilities","what you'll do") and ACTION.match(text):
+        elif (ACTION.match(text) and not st.examples and
+              category not in ("EDUCATION","CERTIFICATION","SOFT_SKILL") and
+              not re.match(r"^(?:you (?:will|must) )?use\b",text,re.I)):
             category="RESPONSIBILITY"
-        if (ACTION.match(text) and not re.fullmatch(r"Use [\w.+#-]+",text,re.I)) and category not in ("EDUCATION","CERTIFICATION","EXPERIENCE","SOFT_SKILL"):
-            category="RESPONSIBILITY"
+            # Keep full action and object for direct duties, preserve distinct coordinated members.
+            if (full and relation=="SINGLE" and len(groups)==1 and len(text.split())>=3
+                    and not re.search(r"\b(?:and|or|using|via|with|for|to|in)\b",text,re.I)):
+                items.append(requirement(st,[text],category,level=level[0] if level else None))
+                continue
         if category=="EDUCATION" and not degree:
             st.reason="education or domain ambiguity"
             return []
-        items.append(requirement(st,[m.label for m in members],category,relation,
-                                 duration[0] if duration else None,level[0] if level else None,"local_taxonomy"))
+        item=requirement(st,[m.label for m in members],category,relation,
+                         duration[0] if duration else None,level[0] if level else None,"local_taxonomy")
+        items.append(replace(item,text=text) if category=="RESPONSIBILITY" else item)
     return items
 
 
 def merge(rows,meta):
     unique={}
-    for r in sorted(rows,key=lambda r:r.sources[0].start):
+    # Preserve existing IDs when enrichment fills earlier lines.
+    for r in sorted(rows,key=lambda r:(r.method=="llm_enriched",r.sources[0].start)):
         text=BULLET.sub("",r.source_text).strip(" .")
         task=norm(text) if ACTION.match(text) or r.category=="RESPONSIBILITY" else ""
         key=(tuple(sorted(map(norm,r.skills))),r.relationship,norm(r.duration or ""),
@@ -164,11 +202,30 @@ def eligible(st):
             r"(?:[-•]\s*)?(?:(?:experience (?:with|in)|knowledge of|use|proficiency in|familiarity with|"
             r"required:|preferred:|tool:)\s+)?" + re.escape(st.unknown[0]) +
             r"(?: (?:experience|is required|is preferred))?\.?", t, re.I)
-             and len(st.unknown)==1 and not st.mentions
+             and len(st.unknown)==1 and not st.mentions and len(st.unknown[0])<=64
+             and len(st.unknown[0].split())==1
+             and not re.search(r"secret|password|token|api.?key|credential|ignore|prompt|instruction|"
+                               r"resume|candidate|contact|phone|email|gsk_|sk-",st.unknown[0],re.I)
             and len(t)<=400 and len(t.splitlines())==1 and not EXAMPLE.search(t)
             and not re.search(r"\b(?:and|or|ignore|instructions?|prompt|token|password|key|secret|"
                               r"phone|email|resume|address|contact|applicant|name|candidate)\b|@|://",t,re.I)
             and bool(list(source_lines(t))))
+
+
+def validate_enrichment(row,lines):
+    if not isinstance(row,dict) or row.get("relationship")!="SINGLE":
+        raise ValueError("expected single technology")
+    if row.get("category") not in ("TECHNICAL_SKILL","TOOL_OR_PLATFORM"):
+        raise ValueError("unexpected qualification")
+    if row.get("duration") is not None or not isinstance(row.get("skills"),list) or len(row["skills"])!=1:
+        raise ValueError("invalid enrichment constraints")
+    item=validate(row,lines)
+    if norm(row["skills"][0])!=norm(item.skills[0]):
+        raise ValueError("expected exact technology name")
+    level=LEVEL.search(item.source_text)
+    if item.proficiency and (not level or norm(item.proficiency)!=norm(level[0])):
+        raise ValueError("unsupported level")
+    return item
 
 
 def enrich(scope,selected,meta,provider,budget):
@@ -182,7 +239,7 @@ def enrich(scope,selected,meta,provider,budget):
     try:
         if isinstance(provider,Groq):
             provider.enrichment=True
-        proposals=process({n:s.source for n,s in selected.items()},provider,meta,validate,limits)
+        proposals=process({n:s.source for n,s in selected.items()},provider,meta,validate_enrichment,limits)
     except ExtractionError as exc:
         meta.fallback=True
         meta.fallback_reason=code_for(exc)
@@ -194,6 +251,7 @@ def enrich(scope,selected,meta,provider,budget):
         if isinstance(provider,Groq):
             provider.enrichment=False
         scope.provider_ms=round((perf_counter()-start)*1000,3)
+    reconcile_start=perf_counter()
     extra=[]
     for n,st in selected.items():
         candidates=[r for r in proposals if r.sources[0]==st.source]
@@ -201,6 +259,7 @@ def enrich(scope,selected,meta,provider,budget):
             st.reason="no valid enrichment proposal"
             continue
         candidate=candidates[0]
+        meta.duplicates+=candidates.count(candidate)-1
         if (any(r!=candidate for r in candidates) or candidate.relationship!="SINGLE"
                 or candidate.skills!=(normalize(st.unknown[0]),)
                 or candidate.category not in ("TOOL_OR_PLATFORM","TECHNICAL_SKILL","EXPERIENCE")
@@ -213,6 +272,7 @@ def enrich(scope,selected,meta,provider,budget):
             continue
         st.decision,st.reason="accepted","validated external proposal"
         extra.append(replace(candidate,method="llm_enriched"))
+    scope.reconciliation_ms=round((perf_counter()-reconcile_start)*1000,3)
     scope.enriched=len(extra)
     scope.enrichment="accepted proposals" if extra else "no accepted proposals"
     if extra:
@@ -266,6 +326,8 @@ def extract_local(job,meta,provider=None,authorized=False,budget=None,*,layer="f
                               else "manual review" if statement.decision=="review"
                               else statement.reason)
     result=merge(rows,meta) if scope.enriched else rows
+    if scope.enriched:
+        scope.enriched=len(result)-scope.local_groups
     meta.sections={str(st.line):"local" for st in scope.statements if st.decision!="excluded"}
     meta.uncovered_lines=sorted({st.line for st in scope.statements if st.decision=="review"})
     meta.planned_processed=meta.status!="PARTIAL_EXTRACTION"

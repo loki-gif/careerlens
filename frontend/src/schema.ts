@@ -852,6 +852,11 @@ export interface components {
              * @default 0
              */
             provider_ms: number;
+            /**
+             * Reconciliation Ms
+             * @default 0
+             */
+            reconciliation_ms: number;
             /** Statements */
             statements?: components["schemas"]["Statement"][];
             /** Version */

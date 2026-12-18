@@ -63,6 +63,7 @@ class LocalScope:
     planning_ms: float = 0
     provider_ms: float = 0
     enrichment: str = "disabled"
+    reconciliation_ms: float = 0
 
 
 @dataclass(frozen=True)
