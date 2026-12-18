@@ -366,6 +366,10 @@ export function Requirements({ a }: Props) {
                   : "Single"}{" "}
               · Contribution {pct(score?.score)} · Weight {score?.weight}
             </p>
+            {a.metadata.extraction?.local && <p>Members · {r.skills?.join(", ")}
+              {a.metadata.extraction.local.statements?.filter(s => s.examples?.length &&
+                r.sources.some(ref => ref.start === s.source.start)).map(s =>
+                <span key={s.source.start}> · Examples only · {s.examples?.join(", ")}</span>)}</p>}
             <blockquote>
               {r.sources.length
                 ? r.sources

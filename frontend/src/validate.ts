@@ -47,7 +47,15 @@ export function validReport(a: Report) {
   if (
     !id(a.analysis_id) ||
     !e ||
-    !["dynamic", "curated"].includes(e.method) ||
+    !["dynamic", "curated", "local", "hybrid"].includes(e.method) ||
+    (["local", "hybrid"].includes(e.method) && !e.local) ||
+    (e.local && (!text(e.local.version) || !strings(e.local.conflicts) ||
+      !text(e.local.enrichment) || !Array.isArray(e.local.statements) ||
+      !e.local.statements.every(s => Number.isInteger(s.line) && s.source?.start >= 0 &&
+        ((s.decision === "excluded" && s.source.text === "" && s.source.start === s.source.end) ||
+          (text(s.source.text) && s.source.end > s.source.start)) && strings(s.examples) &&
+        strings(s.unknown) && text(s.reason) && text(s.plan) &&
+        ["accepted","excluded","review"].includes(s.decision)))) ||
     ![
       "LIMITED_VOCABULARY",
       "REVIEW_RECOMMENDED",

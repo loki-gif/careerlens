@@ -248,6 +248,11 @@ export interface components {
         /** AnalysisConfig */
         AnalysisConfig: {
             /**
+             * Allow External Job
+             * @default false
+             */
+            allow_external_job: boolean;
+            /**
              * Extraction Mode
              * @default curated
              */
@@ -385,6 +390,8 @@ export interface components {
             default_recommendations: string;
             /** Embedding Model */
             embedding_model: string;
+            /** Enrichment Available */
+            enrichment_available: boolean;
             /** External Extraction Configured */
             external_extraction_configured: boolean;
             /** External Recommendations Configured */
@@ -427,6 +434,10 @@ export interface components {
             strict_schema_support: string;
             /** Supported Formats */
             supported_formats: string[];
+            /** Taxonomy Available */
+            taxonomy_available: boolean;
+            /** Taxonomy Version */
+            taxonomy_version: string | null;
             /** Ttl Seconds */
             ttl_seconds: number;
         };
@@ -608,6 +619,7 @@ export interface components {
             initial_accepted: number;
             /** Initial Uncovered */
             initial_uncovered?: number[];
+            local?: components["schemas"]["LocalScope"] | null;
             /**
              * Method
              * @default curated
@@ -799,6 +811,52 @@ export interface components {
             /** Requirement Id */
             requirement_id: string;
         };
+        /** LocalScope */
+        LocalScope: {
+            /** Conflicts */
+            conflicts?: string[];
+            /**
+             * Detected
+             * @default 0
+             */
+            detected: number;
+            /**
+             * Enriched
+             * @default 0
+             */
+            enriched: number;
+            /**
+             * Enrichment
+             * @default disabled
+             */
+            enrichment: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Local Groups
+             * @default 0
+             */
+            local_groups: number;
+            /**
+             * Local Ms
+             * @default 0
+             */
+            local_ms: number;
+            /**
+             * Planning Ms
+             * @default 0
+             */
+            planning_ms: number;
+            /**
+             * Provider Ms
+             * @default 0
+             */
+            provider_ms: number;
+            /** Statements */
+            statements?: components["schemas"]["Statement"][];
+            /** Version */
+            version: string;
+        };
         /** MemberMatchResult */
         MemberMatchResult: {
             /** Candidates */
@@ -840,6 +898,26 @@ export interface components {
             text: string;
             /** Upper */
             upper: number;
+        };
+        /** Mention */
+        Mention: {
+            /**
+             * Ambiguous
+             * @default false
+             */
+            ambiguous: boolean;
+            /** Category */
+            category: string;
+            /** Concept Id */
+            concept_id: string;
+            /** End */
+            end: number;
+            /** Label */
+            label: string;
+            /** Start */
+            start: number;
+            /** Surface */
+            surface: string;
         };
         /** Preview */
         Preview: {
@@ -1164,6 +1242,42 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Statement */
+        Statement: {
+            /** Cues */
+            cues?: components["schemas"]["Source"][];
+            /**
+             * Decision
+             * @default review
+             */
+            decision: string;
+            /** Examples */
+            examples?: string[];
+            /** Line */
+            line: number;
+            /** Mentions */
+            mentions?: components["schemas"]["Mention"][];
+            /**
+             * Plan
+             * @default local only
+             */
+            plan: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Section */
+            section: string;
+            /**
+             * Selected
+             * @default false
+             */
+            selected: boolean;
+            source: components["schemas"]["Source"];
+            /** Unknown */
+            unknown?: string[];
+        };
         /** TermHit */
         TermHit: {
             /** Alias */
@@ -1205,7 +1319,7 @@ export interface operations {
                      * @default curated
                      * @enum {string}
                      */
-                    extraction_mode?: "curated" | "dynamic" | "auto";
+                    extraction_mode?: "curated" | "dynamic" | "auto" | "local" | "hybrid";
                     /** Format: binary */
                     job_file?: string;
                     job_text?: string;

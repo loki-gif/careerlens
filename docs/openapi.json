@@ -246,6 +246,11 @@
       },
       "AnalysisConfig": {
         "properties": {
+          "allow_external_job": {
+            "default": false,
+            "title": "Allow External Job",
+            "type": "boolean"
+          },
           "extraction_mode": {
             "default": "curated",
             "title": "Extraction Mode",
@@ -458,6 +463,10 @@
             "title": "Embedding Model",
             "type": "string"
           },
+          "enrichment_available": {
+            "title": "Enrichment Available",
+            "type": "boolean"
+          },
           "external_extraction_configured": {
             "title": "External Extraction Configured",
             "type": "boolean"
@@ -538,6 +547,21 @@
             "title": "Supported Formats",
             "type": "array"
           },
+          "taxonomy_available": {
+            "title": "Taxonomy Available",
+            "type": "boolean"
+          },
+          "taxonomy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxonomy Version"
+          },
           "ttl_seconds": {
             "title": "Ttl Seconds",
             "type": "integer"
@@ -549,6 +573,9 @@
           "max_resume_chars",
           "max_job_chars",
           "ttl_seconds",
+          "taxonomy_version",
+          "taxonomy_available",
+          "enrichment_available",
           "extraction_modes",
           "recommendation_modes",
           "external_extraction_configured",
@@ -998,6 +1025,16 @@
             "title": "Initial Uncovered",
             "type": "array"
           },
+          "local": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "method": {
             "default": "curated",
             "title": "Method",
@@ -1401,6 +1438,73 @@
         "title": "Link",
         "type": "object"
       },
+      "LocalScope": {
+        "properties": {
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "detected": {
+            "default": 0,
+            "title": "Detected",
+            "type": "integer"
+          },
+          "enriched": {
+            "default": 0,
+            "title": "Enriched",
+            "type": "integer"
+          },
+          "enrichment": {
+            "default": "disabled",
+            "title": "Enrichment",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "local_groups": {
+            "default": 0,
+            "title": "Local Groups",
+            "type": "integer"
+          },
+          "local_ms": {
+            "default": 0,
+            "title": "Local Ms",
+            "type": "number"
+          },
+          "planning_ms": {
+            "default": 0,
+            "title": "Planning Ms",
+            "type": "number"
+          },
+          "provider_ms": {
+            "default": 0,
+            "title": "Provider Ms",
+            "type": "number"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "fingerprint"
+        ],
+        "title": "LocalScope",
+        "type": "object"
+      },
       "MemberMatchResult": {
         "properties": {
           "candidates": {
@@ -1523,6 +1627,49 @@
           "explanation"
         ],
         "title": "MemberScore",
+        "type": "object"
+      },
+      "Mention": {
+        "properties": {
+          "ambiguous": {
+            "default": false,
+            "title": "Ambiguous",
+            "type": "boolean"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "concept_id": {
+            "title": "Concept Id",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "surface": {
+            "title": "Surface",
+            "type": "string"
+          }
+        },
+        "required": [
+          "concept_id",
+          "label",
+          "surface",
+          "start",
+          "end",
+          "category"
+        ],
+        "title": "Mention",
         "type": "object"
       },
       "Preview": {
@@ -2344,6 +2491,76 @@
         "title": "Source",
         "type": "object"
       },
+      "Statement": {
+        "properties": {
+          "cues": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "title": "Cues",
+            "type": "array"
+          },
+          "decision": {
+            "default": "review",
+            "title": "Decision",
+            "type": "string"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/Mention"
+            },
+            "title": "Mentions",
+            "type": "array"
+          },
+          "plan": {
+            "default": "local only",
+            "title": "Plan",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "selected": {
+            "default": false,
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown",
+            "type": "array"
+          }
+        },
+        "required": [
+          "line",
+          "section",
+          "source"
+        ],
+        "title": "Statement",
+        "type": "object"
+      },
       "TermHit": {
         "properties": {
           "alias": {
@@ -2404,7 +2621,9 @@
                     "enum": [
                       "curated",
                       "dynamic",
-                      "auto"
+                      "auto",
+                      "local",
+                      "hybrid"
                     ],
                     "title": "Extraction Mode",
                     "type": "string"

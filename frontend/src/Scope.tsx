@@ -33,6 +33,20 @@ export function Scope({ a }: { a: Report }) {
         <strong>{a.results.length} extracted requirements</strong> ·{" "}
         {e.requested_mode} requested · {e.method} used
       </p>
+      {e.local && (
+        <details>
+          <summary>Local NLP · {e.local.version} · {e.local.detected} mentions · {e.local.local_groups} local groups · {e.local.enriched} AI additions</summary>
+          <p>Enrichment · {e.local.enrichment}. Review uncertain statements and examples before relying on alignment.</p>
+          {e.local.conflicts?.map((c,i) => <p key={i}>{c}</p>)}
+          {e.local.statements?.map((s,i) => (
+            <p key={i}><strong>Line {s.line} · {s.decision}</strong> · {s.source.text}
+              <br/>{s.reason} · {s.plan}
+              {!!s.unknown?.length && " · Unknown terms for review: " + s.unknown.join(", ")}
+              {!!s.examples?.length && " · Examples only: " + s.examples.join(", ")}
+            </p>
+          ))}
+        </details>
+      )}
       {e.fallback && (
         <p>
           <b>Fallback · {e.fallback_reason}</b>

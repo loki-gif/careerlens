@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
+from src import taxonomy
 from src.analysis_service import analyze_texts
 from src.config import AnalysisConfig, MODES, MODEL_NAME, SUPPORTED_EXTENSIONS
 from src.knowledge_base import load
@@ -34,7 +35,14 @@ router = APIRouter(prefix="/api/v1", responses=ERRORS)
 @router.get("/configuration")
 def configuration(request: Request) -> api.Configuration:
     settings = request.app.state.settings
-    return api.Configuration(supported_formats=list(SUPPORTED_EXTENSIONS), max_file_bytes=settings.file_bytes,
+    try:
+        taxonomy.load()
+        version = taxonomy.VERSION
+    except taxonomy.TaxonomyError:
+        version = None
+    return api.Configuration(taxonomy_version=version, taxonomy_available=bool(version),
+                             enrichment_available=bool(version and configured()),
+                             supported_formats=list(SUPPORTED_EXTENSIONS), max_file_bytes=settings.file_bytes,
                              max_resume_chars=settings.resume_chars, max_job_chars=settings.job_chars,
                              ttl_seconds=settings.ttl_seconds, extraction_modes=list(MODES),
                              recommendation_modes=[m for m in RAG_MODES if m != "disabled"],
@@ -54,7 +62,7 @@ def create_analysis(state, form, options):
     authorized = options.allow_external_job == "true"
     if requested == "dynamic" and not authorized:
         raise Failure(403, "JOB_CONSENT_REQUIRED", "Authorize external job processing or choose curated.")
-    external = authorized and requested != "curated"
+    external = authorized and requested in ("dynamic", "auto", "hybrid")
     if requested == "dynamic" and not configured():
         raise Failure(503, "PROVIDER_CONFIGURATION", "External extraction unavailable.")
     resume = document(form.get("resume"), settings.resume_chars, settings)
@@ -67,7 +75,8 @@ def create_analysis(state, form, options):
     else:
         raise Failure(422, "JOB_INPUT", "Use a text field for job_text.")
     config = AnalysisConfig(matching_mode="hybrid", scoring=True,
-                            extraction_mode=requested if external else "curated")
+                            allow_external_job=external,
+                            extraction_mode=requested if external or requested in ("local", "hybrid") else "curated")
     provider = Groq() if external else None
     if provider:
         model_id(provider.model)

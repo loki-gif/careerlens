@@ -138,7 +138,7 @@ const post = (body?: S["Generate"]) =>
 export type Input = {
   resume: File;
   job: string | File;
-  mode: "dynamic" | "curated" | "auto";
+  mode: "dynamic" | "curated" | "auto" | "hybrid" | "local";
   allow: boolean;
 };
 export const api = {

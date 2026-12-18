@@ -187,7 +187,9 @@ export default function New({
               Requirement extraction
             </h2>
             <p>
-              {mode === "curated"
+              {mode === "local" ? "On-device rules and taxonomy " + c.taxonomy_version + ". Uncertain statements need review."
+                : mode === "hybrid" ? "Local first. Only with permission, selected job statements about unknown tools can go to Groq. Without approval or service access, local results remain available."
+                : mode === "curated"
                 ? "Local only · 15 skills. Technical and specialist requirements may be missed."
                 : mode === "dynamic"
                   ? "With approval, send eligible job text to Groq for broader extraction. Provider limits and omissions are possible."
@@ -202,17 +204,19 @@ export default function New({
               approve(false);
             }}
           >
-            <option value="curated">Local · Curated</option>
+            <option value="curated">Legacy curated · 15 skills</option>
+            <option value="local" disabled={!c.taxonomy_available}>Local NLP</option>
+            <option value="hybrid" disabled={!c.taxonomy_available}>Hybrid NLP + AI</option>
             <option
               value="dynamic"
               disabled={!c.external_extraction_configured}
             >
-              Dynamic · Groq
+              Dynamic AI · Groq
             </option>
             <option value="auto">Auto</option>
           </select>
         </div>
-        {mode !== "curated" && c.external_extraction_configured && (
+        {mode !== "curated" && mode !== "local" && c.external_extraction_configured && (
           <Check value={allow} set={approve}>
             I reviewed the job description for personal details and authorize
             sending eligible job text to Groq.

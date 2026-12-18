@@ -23,6 +23,9 @@ class Configuration(Versioned):
     max_resume_chars: int
     max_job_chars: int
     ttl_seconds: int
+    taxonomy_version: str | None
+    taxonomy_available: bool
+    enrichment_available: bool
     extraction_modes: list[str]
     recommendation_modes: list[str]
     external_extraction_configured: bool
@@ -54,7 +57,7 @@ class Problem(BaseModel):
 
 class UploadOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    extraction_mode: Literal["curated", "dynamic", "auto"] = "curated"
+    extraction_mode: Literal["curated", "dynamic", "auto", "local", "hybrid"] = "curated"
     allow_external_job: Literal["true", "false"] = "false"
 
 

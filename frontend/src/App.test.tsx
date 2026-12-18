@@ -37,6 +37,7 @@ const config = {
   max_file_bytes: 20,
   max_job_chars: 25,
   ttl_seconds: 900,
+  taxonomy_available: true,
   external_extraction_configured: true,
   external_recommendations_configured: true,
 };
@@ -168,6 +169,16 @@ const upload = (name: string, file = "demo.txt", size = 2) =>
   fireEvent.change(screen.getByLabelText(name), {
     target: { files: [new File(["a".repeat(size)], file)] },
   });
+it("keeps hybrid optional and clears permission on local selection", async () => {
+  await input();
+  change("Extraction mode","hybrid");
+  expect(button("Analyze resume").hasAttribute("disabled")).toBe(false);
+  fireEvent.click(screen.getByRole("checkbox"));
+  change("Extraction mode","local");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  change("Extraction mode","hybrid");
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+});
 async function input() {
   start();
   await find("Browse files");
