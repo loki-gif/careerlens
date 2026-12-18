@@ -1,0 +1,43 @@
+{
+  "aliases": 62,
+  "ambiguous": 14,
+  "by_category": {
+    "CERTIFICATION": 10,
+    "DOMAIN_KNOWLEDGE": 5,
+    "EDUCATION": 9,
+    "SOFT_SKILL": 13,
+    "TECHNICAL_SKILL": 110,
+    "TOOL_OR_PLATFORM": 236
+  },
+  "by_domain": {
+    "ai": 39,
+    "analytics": 20,
+    "cloud": 27,
+    "credentials": 10,
+    "data": 44,
+    "delivery": 33,
+    "education": 9,
+    "languages": 34,
+    "mobile": 10,
+    "network": 24,
+    "observability": 14,
+    "operations": 26,
+    "people": 13,
+    "qa": 22,
+    "security": 20,
+    "web": 38
+  },
+  "bytes": 71890,
+  "concepts": 383,
+  "license": "LICENSES.md",
+  "sha256": "2f752a20622085e5d0916343fe91bdb278060a17b16867d741d6a71919726b3a",
+  "source_bytes": 3554236,
+  "source_sha256": "74d3f02019cac94044b066a70c04acad15e051d8921516d78f63f5c4124d393a",
+  "source_url": "https://www.onetcenter.org/dl_files/database/db_31_1_csv/software_skills.csv",
+  "sources": {
+    "onet-31.1": 96,
+    "supplement-1.0.0": 287
+  },
+  "supplement_sha256": "68ee26920994a7ce966c5917fa4ad9b3758bf8a023ac9cc492db7804c73dec40",
+  "version": "1.0.0"
+}

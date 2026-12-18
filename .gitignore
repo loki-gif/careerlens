@@ -12,6 +12,14 @@ models/
 credentials*
 secrets*
 data/
+!/data/
+/data/*
+!/data/taxonomy/
+/data/taxonomy/*
+!/data/taxonomy/concepts.json
+!/data/taxonomy/manifest.json
+!/data/taxonomy/technology_supplement.json
+!/data/taxonomy/LICENSES.md
 resumes/
 uploads/
 exports/
