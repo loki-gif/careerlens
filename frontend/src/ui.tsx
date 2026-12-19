@@ -141,6 +141,7 @@ export function Waiting({
       <h2 role="status">Processing request</h2>
       <strong>{time}s elapsed</strong>
       <p>
+        CareerLens reads the documents, finds requirements and compares resume evidence.
         The first analysis can take a minute or longer while the local model
         loads.
       </p>

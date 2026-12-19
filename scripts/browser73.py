@@ -172,7 +172,7 @@ def launch(args):
         from src.evaluate_documents import write_file
         write_file(FIXTURES/"wrapped.pdf",RAW)
         (FIXTURES/"support.txt").write_text(next(jobs("development"))[1],encoding="utf8")
-        env["CAREERLENS_BROWSER_SUITE"]="9" if args.phase9 else "831" if args.phase831 else "83"
+        env["CAREERLENS_BROWSER_SUITE"]="10-"+args.phase10 if args.phase10 else "9" if args.phase9 else "831" if args.phase831 else "83"
         if args.phase831:
             from .evaluate831 import document
             document(FIXTURES/"wrapped.pdf")
@@ -243,7 +243,9 @@ if __name__=="__main__":
     parser.add_argument("--phase83",action="store_true")
     parser.add_argument("--phase831",action="store_true")
     parser.add_argument("--phase9",action="store_true")
+    parser.add_argument("--phase10", choices=("before","after"))
     args=parser.parse_args()
+    args.phase9 |= bool(args.phase10)
     args.phase831 |= args.phase9
     args.phase83 |= args.phase831
     if args.phase83 and (args.mode!="nlp" or args.phase82 or args.phase811):
@@ -253,7 +255,7 @@ if __name__=="__main__":
     if args.phase811 and args.mode!="nlp":
         parser.error("Phase 8.1.1 browser tests are controlled only")
     if args.mode=="nlp":
-        OUT=Path("outputs/phase9" if args.phase9 else "outputs/phase831" if args.phase831 else "outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
+        OUT=Path("outputs/phase10" if args.phase10 else "outputs/phase9" if args.phase9 else "outputs/phase831" if args.phase831 else "outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
         FIXTURES=OUT/"fixtures"
     if args.mode=="live" and not args.serve and not args.report_only:
         if any((OUT/"live"/name).exists() for name in

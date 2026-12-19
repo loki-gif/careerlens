@@ -112,7 +112,10 @@ export default function App() {
   const nav = (
     <>
       <div className="brand">
-        <ScanSearch />
+        <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
+          <circle cx="17" cy="17" r="13" stroke="currentColor" strokeWidth="4"/>
+          <path d="M27 27L36 36M10 17L15 22L24 12" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
         CareerLens
       </div>
       <Link
@@ -184,6 +187,7 @@ export default function App() {
           <div className="crumb">
             <PanelLeft /> CareerLens <span>/</span>{" "}
             {id ? "Analysis" : "New analysis"}
+            <strong className="ml-auto">Private workspace</strong>
           </div>
           {notice && !id && (
             <p role="status" className="notice">
@@ -218,7 +222,7 @@ export default function App() {
             <p>Checking analysis…</p>
           ) : (
             <div key={id}>
-              <div className="row mb-4">
+              <div className="row mb-4 page-title">
                 <div>
                   <h1>
                     {page === "overview"
@@ -231,7 +235,7 @@ export default function App() {
                     {a.review && " · Revision " + a.review.revision}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <button
                     disabled={t.busy}
                     onClick={() =>
@@ -319,6 +323,7 @@ function Privacy({ c }: { c: S["Configuration"] }) {
         not extend its lifetime.
       </p>
       <p>{c.privacy}</p>
+      <h3>External processing</h3>
       <p>
         Groq extraction{" "}
         {c.external_extraction_configured ? "configured" : "unavailable"} ·
@@ -330,11 +335,12 @@ function Privacy({ c }: { c: S["Configuration"] }) {
         key does not authorize transmission. {c.extraction_model} · Strict
         schema support {c.strict_schema_support}
       </p>
+      <details><summary>Model and document limits</summary>
       <p>Embedding model · {c.embedding_model}</p>
       <p>
         Resume limit {c.max_resume_chars} characters · PDF limit 60 pages.
         Downloads remain on your device.
-      </p>
+      </p></details><p>Downloaded reports remain on your device after the analysis expires.</p>
     </>
   );
 }

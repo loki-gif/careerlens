@@ -9,10 +9,11 @@ import {
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
 const reviewSuite = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "82";
+const design = mode==="nlp" && process.env.CAREERLENS_BROWSER_SUITE?.startsWith("10-") ? process.env.CAREERLENS_BROWSER_SUITE.slice(3) : "";
 const roadmap = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "9";
 const correction = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "831";
 const generalization = correction || (mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83");
-const out = roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const out = design ? "../outputs/phase10/" : roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -26,7 +27,7 @@ const log = (name, ms) =>
     JSON.stringify([name, ms]) + "\n",
   );
 const matrix = {},
-  results = out + "reports/" + mode + (mode === "live" ? "-" + permission : "") + "-browser.json";
+  results = out + "reports/" + (design || mode) + (mode === "live" ? "-" + permission : "") + "-browser.json";
 const save = () => writeFileSync(results, JSON.stringify(matrix, null, 2));
 let failures = 0;
 for (const channel of mode === "local"
@@ -75,7 +76,7 @@ for (const channel of mode === "local"
       await page.addScriptTag({
         path: createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
       });
-    for (const width of [1440, 1024, 768, 375]) {
+    for (const width of (design ? [1920,1440,1024,768,375] : [1440,1024,768,375])) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 940 });
       await wait(140);
       assert.equal(
@@ -85,7 +86,7 @@ for (const channel of mode === "local"
         0,
       );
       await page.screenshot({
-        path: out + "screenshots/" + name + "-" + width + ".png",
+        path: out + "screenshots/" + (design ? design+"/" : "") + name + "-" + width + ".png",
         fullPage: !(await page.getByRole("dialog").count()),
       });
       if (width === 375 || width === 1440)
@@ -294,7 +295,10 @@ for (const channel of mode === "local"
       assert.ok((await fetch("http://127.0.0.1:" + port + "/health")).ok);
       log("health", performance.now() - t);
     }
-    if (roadmap) {
+    if (design) {
+      const { run } = await import("./phase10.mjs");
+      await run({design,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls});
+    } else if (roadmap) {
       page.setDefaultTimeout(22000);
       const open = async () => {
         if (page.viewportSize().width < 500) await button("Open navigation").click();
@@ -790,7 +794,7 @@ for (const channel of mode === "local"
     if (mode !== "live") await context.tracing.stop();
     if (mode === "controlled")
       entry.invocations = { job: calls("job"), rag: calls("rag") };
-    assert.ok(Object.values(entry.axe).every((v) => v.length === 0));
+    if(design!=="before") assert.ok(Object.values(entry.axe).every((v) => v.length === 0));
     entry.status = "passed";
   } catch (e) {
     entry.status = "failed";
@@ -802,7 +806,7 @@ for (const channel of mode === "local"
       await page.screenshot({
         path: out + "screenshots/failure-" + channel + ".png",
       });
-      if (reviewSuite || generalization || roadmap) await context.tracing.stop();
+      if (reviewSuite || generalization || roadmap || design) await context.tracing.stop();
       else await context.tracing.stop({ path: out + "traces/" + channel + ".zip" });
     }
   } finally {

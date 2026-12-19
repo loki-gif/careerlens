@@ -657,3 +657,86 @@ pre {
 .editor input,.editor select,.fields input,.fields select { width:100%; }
 .editor textarea { min-height:76px; height:86px; }
 .editor details button { margin:6px 6px 0 0; }
+
+/* CareerLens workspace */
+:root {
+  --ink:#10283d; --teal:#006e65; --muted:#486071; --line:#d7e2e8;
+  --wash:#e3f5f1; --amber:#82460c; --radius:14px;
+  --shadow:0 2px 4px #143b5006,0 6px 20px #143b5004;
+  color:var(--ink); background:#f3f7f9;
+}
+.wrap {max-width:1180px}
+aside,.mobile,nav {background:#0c2337}
+.brand {letter-spacing:-.7px;font-size:23px}
+:is(aside,nav) [aria-current] {background:#173e50;box-shadow:inset 3px 0 #5be1c9}
+:is(aside,nav) [aria-current] svg {color:#6be8d5}
+:is(aside,nav) .new {background:#0a766c}
+.crumb {height:62px;margin-bottom:26px}
+.crumb strong {color:var(--teal);font-size:13px;letter-spacing:0}
+.hero {margin-bottom:22px}
+.hero img {max-height:120px}
+.hero p {max-width:620px}
+h1 {font-size:clamp(26px,3vw,34px)}
+.panel {box-shadow:var(--shadow);border-color:var(--line)}
+.panel :is(p,small),.row p {line-height:1.6}
+.panel small,small {font-size:13px}
+.step {display:inline-grid;place-items:center;background:var(--wash);color:#045d56;font-size:15px;width:30px;height:30px;border-radius:50%}
+.intake .drop {background:#f7fbfc;border:1.5px dashed #90b4bb}
+.intake .over {background:var(--wash)}
+.advanced {margin-top:15px;border-top:1px solid var(--line);padding-top:12px}
+summary {font-weight:600;color:#20485a}
+details[open]>summary {margin-bottom:12px}
+summary::marker {color:var(--teal)}
+.submit-bar {flex-wrap:wrap;gap:14px}
+.submit-bar .primary {padding:14px 24px}
+button.primary {border-color:transparent;background:#006e65;color:white}
+button.primary:disabled {background:#506e75}
+button.primary:hover:enabled {background:#034f4a}
+:is(a,button,summary,input,textarea,select):focus-visible {outline:3px solid #1375cc;outline-offset:3px}
+:is(aside,nav) :focus-visible {outline-color:#86ebdf}
+.modal {padding:26px;border-radius:18px}
+.modal h3 {margin-top:20px}
+.modal details {margin-top:14px}
+.page-title,.page-title>div:last-child {flex-wrap:wrap}
+.page-title {gap:16px}
+.metrics,.distribution,.road-week strong {font-variant-numeric:tabular-nums}
+.metrics >div {border:1px solid var(--line);border-radius:12px}
+.metrics >div:first-child {background:var(--wash);border-color:#a9dcd3}
+.metrics strong {font-size:clamp(23px,2vw,32px)}
+.metrics small {font-weight:600;color:#345363}
+.metrics[data-empty=true] strong {font-size:20px}
+.panel .tag {background:#edf2f7;color:#334c65}
+.tag[data-state=SUPPORTED] {background:#dff6ef;color:#00554a}
+.tag:is([data-state=NOT_ASSESSABLE],[data-state=MENTION_ONLY],[data-state=PARTIALLY_SUPPORTED]) {color:var(--amber);background:#fff1d9}
+.filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:10px}
+.filters :is(select,input) {width:100%;text-overflow:ellipsis}
+.filters input {grid-column:span 2}
+.actions10 {display:flex;flex-wrap:wrap;gap:8px;margin-block:14px}
+.actions10 a {padding:9px 12px;border-radius:8px;border:1px solid #bcd4d6;background:white;font-size:14px;text-decoration:none}
+.actions10 a:hover {background:var(--wash)}
+.signal {display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:20px}
+.signal h3 {font-size:17px}
+.signal a {display:block;margin-top:7px}
+.advice-step {display:block;background:var(--wash);padding:14px;border-radius:9px;margin-block:15px}
+.review-work .draft {border:2px solid var(--teal)}
+.review-work .actions button {min-height:40px}
+.road-week {position:relative}
+.road-week meter {margin:10px 0 16px;height:18px}
+.road-week:before {content:"";position:absolute;background:var(--teal);width:12px;height:12px;left:-8px;top:30px;border-radius:50%;outline:4px solid var(--wash)}
+.road-week:has(.integration) {background:#f1fbf8}
+@media(max-width:700px){
+  .filters input {grid-column:1/-1}
+  .signal {grid-template-columns:1fr}
+  .page-title button {flex:1 1 auto;padding-inline:10px}
+  .submit-bar .primary {width:100%}
+  .mobile {position:sticky;top:0;z-index:3}
+  .panel {padding:18px}
+  .hero h1 {font-size:31px}
+  .filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filters select {padding-inline:8px}
+  :is(input,textarea,select) {font-size:16px}
+  html {scroll-padding-top:80px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

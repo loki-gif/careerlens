@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+export async function run({design,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls}){
+  const nav=async name=>{
+    if(page.viewportSize().width<600) await button("Open navigation").click();
+    const start=performance.now();
+    await page.getByRole("link",{name,exact:true}).filter({visible:true}).first().click();
+    await page.getByRole("heading",{name,exact:true,level:1}).waitFor();
+    log("navigate "+name,performance.now()-start);
+  };
+  await shot("start");
+  await button("Privacy & settings").click();
+  await shot("privacy");
+  await page.keyboard.press("Escape");
+  await form("wrapped.pdf","support.txt");
+  await page.getByLabel("Extraction mode").selectOption("local");
+  const a=await submit();
+  check("1 upload");
+  await wait(500);
+  await shot("overview");
+  check("2 overview");
+  await nav("Requirements");
+  await shot("requirements");
+  await nav("Evidence explorer");
+  await shot("evidence");
+  await nav("Review requirements");
+  await shot("review");
+  await nav("Gap analysis");
+  await shot("gaps");
+  await nav("Recommendations");
+  await button("Generate recommendations").click();
+  await page.getByText(/Latest report/).waitFor();
+  await shot("advice");
+  await nav("Learning Roadmap");
+  const pending=response(path(a)+"/roadmap");
+  await button("Generate roadmap").click();
+  const v=await (await pending).json();
+  assert.equal(v.plan.preferences.weeks,4);
+  await button("Export roadmap").waitFor();
+  await shot("roadmap");
+  await remove(a);
+  assert.equal(calls("job")+calls("rag"),0);
+}

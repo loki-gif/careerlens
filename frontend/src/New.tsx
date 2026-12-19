@@ -88,7 +88,7 @@ export default function New({
     [job, file] = useState<File>(),
     [text, edit] = useState(""),
     [paste, toggle] = useState(true);
-  const [mode, select] = useState<Input["mode"]>("curated"),
+  const [mode, select] = useState<Input["mode"]>(c.taxonomy_available ? "local" : "curated"),
     [allow, approve] = useState(false);
   const t = useTask(),
     count = Array.from(text).length;
@@ -113,26 +113,25 @@ export default function New({
     <>
       <header className="hero">
         <div>
-          <div className="eyebrow">Workspace</div>
+          <div className="eyebrow">Evidence review</div>
           <h1>New analysis</h1>
           <p>
-            Compare your resume with a job description to see where your
-            experience aligns.
+            See which requirements your resume supports, what needs clarification and where to focus your practice.
           </p>
         </div>
         <img src="/review.svg" alt="" />
       </header>
-      <div className="grid md:grid-cols-2 gap-5">
+      <div className="grid md:grid-cols-2 gap-5 intake">
         <section className="panel">
           <h2>
-            <FileText />
+            <span className="step">1</span><FileText />
             Resume
           </h2>
           <Upload name="resume" c={c} file={resume} set={set} />
         </section>
         <section className="panel">
           <h2>
-            <BriefcaseBusiness />
+            <span className="step">2</span><BriefcaseBusiness />
             Job description
           </h2>
           <div className="switch">
@@ -163,7 +162,7 @@ export default function New({
               />
               <small role={count > c.max_job_chars ? "alert" : undefined}>
                 {count.toLocaleString()} / {c.max_job_chars.toLocaleString()}{" "}
-                characters
+                characters {count > c.max_job_chars && " · Shorten the text before continuing."}
               </small>
             </div>
           ) : (
@@ -183,11 +182,11 @@ export default function New({
         <div className="row">
           <div>
             <h2>
-              <SlidersHorizontal />
-              Requirement extraction
+              <span className="step">3</span><SlidersHorizontal />
+              Analysis settings
             </h2>
             <p>
-              {mode === "local" ? "On-device rules and taxonomy " + c.taxonomy_version + ". Uncertain statements need review."
+              {mode === "local" ? "Recommended for private analysis. Identify skills and qualifications on this device, then review uncertain wording."
                 : mode === "hybrid" ? "Local first. Only with permission, selected job statements about unknown tools can go to Groq. Without approval or service access, local results remain available."
                 : mode === "curated"
                 ? "Local only · 15 skills. Technical and specialist requirements may be missed."
@@ -216,6 +215,10 @@ export default function New({
             <option value="auto">Auto</option>
           </select>
         </div>
+        <details className="advanced"><summary>Compare modes and advanced settings</summary>
+          <p>Local NLP uses the bundled skill catalog. Legacy curated checks 15 skills. Hybrid starts locally and can request help with selected job statements. Dynamic uses Groq for eligible job text. Auto falls back to the small curated list.</p>
+          <p>Provider use requires separate approval. Local taxonomy {c.taxonomy_version || "unavailable"}.</p>
+        </details>
         {mode !== "curated" && mode !== "local" && c.external_extraction_configured && (
           <Check value={allow} set={approve}>
             I reviewed the job description for personal details and authorize
@@ -230,7 +233,8 @@ export default function New({
           resubmitted automatically.
         </p>
       )}
-      <div className="row mt-6">
+      <div className="row mt-6 submit-bar">
+        <strong>4 · Run analysis</strong>
         <span className="flex items-center gap-2 text-sm">
           <ShieldCheck />
           {allow
