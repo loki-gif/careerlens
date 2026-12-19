@@ -1,5 +1,9 @@
 # Local full-stack verification
 
+## Phase 8.2
+
+Use the [offline verification commands](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md#reproduce) with cached MiniLM. The controlled Edge suite uses ports 8173 and 5273 and writes to outputs/phase82. The --phase82 switch requires --mode nlp. It disables external transport. Do not resume the deferred Phase 8.1.1 Groq suite.
+
 Use the existing Windows environment, cached MiniLM, installed frontend dependencies, Edge, Chrome and Playwright Firefox. Start in the repository root. Keep the API on loopback with one worker. Run status first. Reuse a verified listener or stop it with Ctrl+C in its original terminal. Never terminate an unknown PID. Launch each service in a separate terminal.
 
 ~~~powershell

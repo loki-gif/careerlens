@@ -1,14 +1,14 @@
 # CareerLens status
 
-## Phase 8.2 | In progress
+## Phase 8.2 | Verified locally, 19 December 2026
 
-Review API, atomic recalculation and revision-bound previews verified with 70 API tests and one skip. React review passed 47 unit tests and all eleven controlled Edge scenarios. Seven revisions matched clean recalculation. See the [checklist](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md). Remaining Phase 8.1.1 live Groq evaluation is deferred by decision, including the continuation below.
+Review API, atomic recalculation and revision-bound previews verified with 70 API tests and one skip. React review passed 47 unit tests and all eleven controlled Edge scenarios. Seven synthetic revisions exactly matched clean recalculation. Full regressions passed with 618 offline Python tests, three skips, two separate cached integrations and 713 unchanged historical files. Keep Local NLP recommended. Next work should evaluate review usability with independent tasks. No later phase started. See the [checklist](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md). Remaining Phase 8.1.1 live Groq evaluation is deferred by decision, including the continuation below.
 
 ## Phase 8.1.1 | 18 December 2026
 
 **Verified.** 590 offline Python passes, three skips, two cached MiniLM passes, 39 frontend passes and five controlled Edge scenarios. Education and direct duties now retain more specific text. Local groups keep their IDs through enrichment. The short DevOps regression matched 8/8 and the long matched 27/28. No scoring policy changes.
 
-**Live recovery.** The user completed the hybrid smoke and attempted wider evaluation. Hybrid recovered one correct group and retained all 42 local groups across four jobs. HTTP 400 schema errors left one hybrid job partial and the dynamic smoke failed. No shared three-way completed comparison exists. The recovery suite passed 595 offline Python tests with three skips. The separate continuation inherits 3/32 used and awaits credentials. Use [the recovery procedure](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md#current-continuation-commands). Keep Local NLP recommended.
+**Live recovery.** The user completed the hybrid smoke and attempted wider evaluation. Hybrid recovered one correct group and retained all 42 local groups across four jobs. HTTP 400 schema errors left one hybrid job partial and the dynamic smoke failed. No shared three-way completed comparison exists. The recovery suite passed 595 offline Python tests with three skips. The separate continuation inherits 3/32 used and is deferred. Historical instructions remain in [the recovery procedure](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md#current-continuation-commands). Keep Local NLP recommended.
 
 **Risks and next work.** The new synthetic holdout has only six jobs. Descriptive technology names, category disagreement, lexical alias flags and incomplete scope require review. Phase 8.2 has not started.
 

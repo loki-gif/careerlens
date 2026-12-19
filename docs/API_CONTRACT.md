@@ -1,5 +1,37 @@
 # CareerLens local API v1
 
+## Phase 8.2 review
+
+All paths below are relative to /api/v1. GET analyses/{analysis_id} and its export now include review with current items, machine originals, listed sources, dismissed offsets and up to 20 revision summaries. Results, alignment and metadata.requirement_count cover active items. metadata.extraction records the initial extraction. Original decoded job text is retained in the same temporary entry for exact validation. Only listed slices are selectable.
+
+- GET analyses/{analysis_id}/requirements returns Review with history.
+- POST analyses/{analysis_id}/requirements/validate returns a proposed Review without publishing. Recalculated in this preview indicates planned work. Recommendation target count is available after apply.
+- POST analyses/{analysis_id}/requirements/revise accepts the same Draft and returns the complete updated Analysis. A successful apply consumes the expected revision. No implicit retries.
+- GET taxonomy/search?q=postgres returns at most ten distinct local suggestions. Use labels, aliases or an exact concept ID, up to 180 characters.
+
+Example body for both POST operations, substituting the actual analysis identifier and revision.
+
+~~~json
+{
+  "analysis_id": "example",
+  "expected_revision": 0,
+  "changes": [{
+    "action": "add",
+    "value": {
+      "text": "Dashboard tools",
+      "priority": "PREFERRED",
+      "category": "TOOL_OR_PLATFORM",
+      "skills": ["Tableau", "Power BI"],
+      "relationship": "ANY_OF"
+    }
+  }]
+}
+~~~
+
+Use target for confirm, edit, exclude, restore and reset. Edit and add take a full value. Add optionally takes source with start, end and text copied verbatim from the list. Dismiss and reopen take source. Use reset_all alone with confirmed set to true. The API forbids extra fields. Within a batch target each existing ID once. Maximum 40 operations, 10 members, 180 characters per label or member, 500 per note, 16 KiB JSON body, 200 total items for additions and 200 applied revisions. Normal TTL and store capacity still apply.
+
+Invalid input returns 422, oversized input 413, unavailable analysis 404, stale revision or concurrent change 409, and failed calculation or insufficient store capacity 503. Fetch current state after a conflict. Preview and Recommendations carry revision. Approve only a preview of the current revision. See [schema](openapi.json) and [architecture](RECOMPUTATION_AND_REVISION_ARCHITECTURE.md).
+
 ### Phase 8.1.1
 
 metadata.extraction.local.reconciliation_ms measures the proposal decision loop in milliseconds, excluding the final group merge. IDs of already accepted local groups remain stable within enrichment. When a duty retains narrower tool members, requirement.text may include more context than skills. Source offsets still refer to the submitted input.

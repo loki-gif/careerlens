@@ -1,5 +1,9 @@
 # How CareerLens builds evidence-grounded recommendations
 
+## Phase 8.2 | Current scope
+
+Every published revision clears advice and invalidates the signed preview even when confirmation leaves all matches unchanged. The backend selects local targets and builds the full context only upon request. An active job member is never a resume citation. Edited labels and members pass through the sensitive-context guard. Private review notes stay out of prompts. A new external request requires a new disclosure and explicit approval. See [revision boundaries](RECOMPUTATION_AND_REVISION_ARCHITECTURE.md).
+
 ## Phase 7.3 | Local verification
 
 Partial extraction limits recommendation scope to accepted requirements. Postal address detection extends the sensitive-context guard. Treat all filters as heuristics. Controlled Edge replay returns local selections through the provider interface and tests authorization and references. Real generation is pending separate permission. [Verification guide](FULL_STACK_TESTING_GUIDE.md).

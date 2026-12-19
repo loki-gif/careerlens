@@ -1,5 +1,13 @@
 # CareerLens
 
+## Phase 8.2 | Review and recalculate
+
+Open **Review requirements** after analysis. Check sources, correct priorities or groups, and explicitly apply a draft. Each revision reuses the same resume evidence. An alignment change can reflect a change to the job scope alone. Old advice and preview permission expire on apply. The original extraction remains available in the review and JSON export.
+
+[User guide](docs/REQUIREMENT_REVIEW_GUIDE.md) · [Lifecycle and privacy diagrams](docs/RECOMPUTATION_AND_REVISION_ARCHITECTURE.md) · [Verification and reproduction](docs/PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md)
+
+The remaining Phase 8.1.1 live Groq evaluation is deferred by decision. Keep Local NLP recommended.
+
 ## Phase 8.1.1 | Hybrid validation and reliability
 
 Prefer **Local NLP** for private processing. The compatibility default remains curated. On 15 development jobs local F1 reached 91.02% and on six new synthetic holdout jobs it reached 86.27%. The initial live hybrid run recovered one extra group, with one partial case and a failed dynamic smoke. [Results and bounded recovery](docs/PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).
