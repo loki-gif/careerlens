@@ -48,6 +48,10 @@ async function request<T>(
       "Unexpected API response. Check the local backend version.",
       "INVALID",
     );
+    if (blob && response.ok && url.includes("/reports/")) {
+      if (response.headers.get("Content-Type") !== "application/pdf") throw invalid;
+      return (await response.blob()) as T;
+    }
     if (!response.headers.get("Content-Type")?.includes("application/json"))
       throw invalid;
     if (blob && response.ok) return (await response.blob()) as T;
@@ -153,6 +157,17 @@ export type Input = {
   allow: boolean;
 };
 export const api = {
+  pdf: async (kind:"alignment"|"roadmap", body:S["AlignmentOptions"]|S["RoadmapOptions"],s:AbortSignal)=>{
+    const data=await request<Blob>(path(body.analysis_id)+"/reports/"+kind,s,{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
+    },true);
+    if(s.aborted)return;
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(data);
+    link.download="CareerLens-"+kind+".pdf";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  },
   plan: (id:string,s:AbortSignal) => request<S["RoadmapView"]>(path(id)+"/roadmap",s),
   createPlan: (body:S["PlanRequest"],s:AbortSignal) =>
     request<S["RoadmapView"]>(path(body.analysis_id)+"/roadmap",s,post(body)),

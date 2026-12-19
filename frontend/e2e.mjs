@@ -801,6 +801,7 @@ for (const channel of mode === "local"
     entry.stage = stage;
     entry.error = e.name;
     failures++;
+    if(design)console.log(String(e).slice(0,420));
     console.log("Failure", stage, e.name, e.stack?.match(/e2e.mjs:\d+/g));
     if (mode !== "live") {
       await page.screenshot({

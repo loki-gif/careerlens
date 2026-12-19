@@ -740,3 +740,10 @@ button.primary:hover:enabled {background:#034f4a}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+.report-options {padding:18px;border:1px solid var(--line);border-radius:12px;margin-block:20px;background:#f7fafb}
+.report-options legend {font-weight:650}
+.report-options label {display:flex;gap:10px;align-items:center;padding-block:7px}
+.report-options input {accent-color:var(--teal);width:18px;height:18px}
+.road-progress .row {gap:10px}
+.road-progress h2 {margin-right:auto}

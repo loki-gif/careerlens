@@ -682,3 +682,44 @@ it("handles a missing analysis during roadmap loading",async()=>{
   await find(/Loading roadmap/);
   await find(/missing or expired/i);
 });
+
+it("offers private PDF defaults and announces a failed download",async()=>{
+  start("overview");
+  await click("Alignment PDF");
+  expect(screen.getAllByRole("checkbox").every(e=>!(e as HTMLInputElement).checked)).toBe(true);
+  fireEvent.click(screen.getByLabelText("Original job statements"));
+  server.use(http.post(id+"/reports/alignment",async({request})=>{
+    expect(await request.json()).toEqual({analysis_id:"demo",revision:0,sources:true,evidence:false,advice:false});
+    await delay(150);
+    return fail("REPORT_FAILED",500);
+  }));
+  await click("Download PDF");
+  await find(/Preparing PDF/);
+  await find(/REPORT_FAILED/);
+  expect(button("Download PDF").hasAttribute("disabled")).toBe(false);
+});
+it("keeps private notes out of the roadmap download unless chosen",async()=>{
+  server.use(http.get(planUrl,()=>json(proposed())));
+  start("roadmap");
+  await click("Roadmap PDF");
+  expect((screen.getByLabelText("Private study notes") as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByLabelText("Exercises and project instructions") as HTMLInputElement).checked).toBe(true);
+  fireEvent.keyDown(document,{key:"Escape"});
+  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+});
+it("offers category and review filters",async()=>{
+  start("requirements");
+  await find("Review extracted requirements");
+  change("Review status","UNREVIEWED");
+  expect(screen.getByLabelText("Category")).toBeTruthy();
+  await find("1 of 1 requirements");
+});
+it("filters evidence statements by title or text",async()=>{
+  start("evidence");
+  await find("Review extracted requirements");
+  change("Search evidence","unknown term");
+  await find("No matching evidence.");
+  change("Search evidence","Bee");
+  await find(/1 of 1 statements/);
+  expect(screen.getByLabelText("Match method")).toBeTruthy();
+});

@@ -5,6 +5,7 @@ import { api, client, Problem, type Report, type S } from "./api";
 import { Message, pretty, useTask } from "./ui";
 import { Citation } from "./Views";
 import "./roadmap.css";
+import ReportDownload from "./ReportDownload";
 
 type Pref = S["Preferences"];
 type View = S["RoadmapView"];
@@ -222,6 +223,7 @@ function Planner({
           <section className="panel road-progress">
             <div className="row">
               <h2>{plan.preferences.role || "Your practice plan"}</h2>
+              <ReportDownload a={a} roadmap={v}/>
               <button
                 disabled={busy}
                 onClick={() =>

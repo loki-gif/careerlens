@@ -164,6 +164,8 @@ def launch(args):
     for folder in ["screenshots","performance","traces","reports","live"]:
         (OUT/folder).mkdir(exist_ok=True,parents=True)
     prepare()
+    if args.phase10:
+        (OUT/"screenshots"/args.phase10).mkdir(exist_ok=True)
     if args.mode in ("controlled","nlp"):
         (OUT/"reports/calls.log").write_text("")
     env=dict(os.environ,HF_HUB_OFFLINE="1",VITE_API_URL=f"http://{HOST}:{args.api}")
@@ -243,7 +245,7 @@ if __name__=="__main__":
     parser.add_argument("--phase83",action="store_true")
     parser.add_argument("--phase831",action="store_true")
     parser.add_argument("--phase9",action="store_true")
-    parser.add_argument("--phase10", choices=("before","after"))
+    parser.add_argument("--phase10", choices=("before","after","expiry"))
     args=parser.parse_args()
     args.phase9 |= bool(args.phase10)
     args.phase831 |= args.phase9

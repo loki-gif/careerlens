@@ -21,6 +21,7 @@ import { Dialog, Message, useTask } from "./ui";
 import New from "./New";
 import { Overview, Requirements, Evidence, Gaps } from "./Views";
 import Review from "./Review";
+import ReportDownload from "./ReportDownload";
 import Roadmap from "./Roadmap";
 import { CalendarDays } from "lucide-react";
 import Recommendations from "./Recommendations";
@@ -236,6 +237,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
+                  <ReportDownload a={a}/>
                   <button
                     disabled={t.busy}
                     onClick={() =>
