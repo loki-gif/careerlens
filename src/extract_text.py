@@ -2,6 +2,7 @@ if __package__:
     from .config import SUPPORTED_EXTENSIONS
 else:  # Direct script execution
     from config import SUPPORTED_EXTENSIONS
+import re
 from pathlib import Path
 from pypdf import PdfReader
 from docx import Document
@@ -9,6 +10,37 @@ from docx import Document
 
 class DocumentError(ValueError):
     """An input cannot be used for analysis."""
+
+
+def pdf_page_text(page):
+    """Return decoder output and a conservative spacing pass over positioned words."""
+    if not hasattr(page, "get_contents"):
+        raw = page.extract_text() or ""
+        return raw, raw
+    candidates = {}
+
+    def positions(operator, operands, *_):
+        if operator != b"TJ" or not operands or not isinstance(operands[0], list):
+            return
+        parts = operands[0]
+        if not 3 <= len(parts) <= 39 or len(parts) % 2 == 0:
+            return
+        words = [w.decode("ascii") if isinstance(w, bytes) and w.isascii() else w for w in parts[::2]]
+        if not all(isinstance(w, str) and re.fullmatch(r"[a-zA-Z]{3,}", w) for w in words):
+            return
+        if not all(isinstance(v, (int, float)) and v <= -100 for v in parts[1::2]):
+            return
+        # Avoid splitting isolated kerned fragments with no other evidence of a boundary.
+        if len(words) == 2 and min(map(len, words)) < 5:
+            return
+        candidates.setdefault("".join(words), set()).add(" ".join(words))
+
+    raw = page.extract_text(visitor_operand_before=positions) or ""
+    spaced = raw
+    for token, variants in candidates.items():
+        if len(variants) == 1 and raw.count(token) == 1:
+            spaced = re.sub(r"(?<!\w)" + token + r"(?!\w)", next(iter(variants)), spaced)
+    return raw, spaced
 
 
 def extract_text(file_path):
@@ -28,7 +60,7 @@ def extract_text(file_path):
     elif suffix == ".pdf":
         reader = PdfReader(str(file_path))
         text = "\n".join(
-            page.extract_text() or ""
+            pdf_page_text(page)[1]
             for page in reader.pages
         )
 

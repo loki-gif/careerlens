@@ -19,14 +19,17 @@ def clean_text(text):
     # becomes:
     # prioritization
 
-    text = re.sub(
-        r"(?<=[A-Za-z])-\s*\n\s*(?=[a-z])",
-        "",
-        text
-    )
+    # Keep compound boundaries unless the continuation is a recognizable suffix.
+    def join(match):
+        suffix = match[1]
+        repair = re.fullmatch(r"(?:[isz]?ation|[sz]ation|tion|sion|ment|ments|ing|ity|ities|"
+                              r"ology|ance|ence|able|menting|tions|tional|opment|ware)", suffix)
+        return ("" if repair else "-") + suffix
+
+    text = re.sub(r"(?<=[A-Za-z])-[ \t]*\n[ \t]*([a-z]+)\b", join, text)
 
     # Remove spaces before punctuation
-    text = re.sub(r"[ \t]+([,.;:!?])", r"\1", text)
+    text = re.sub(r"[ \t]+([,;:!?]|\.(?!\w))", r"\1", text)
 
     # Normalize repeated spaces without removing line breaks
     text = re.sub(r"[ \t]+", " ", text)

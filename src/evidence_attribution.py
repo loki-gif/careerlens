@@ -62,7 +62,7 @@ def parse_project_and_experience(resume_text, *, include_training=False):
             content = remove_bullet(line)
 
             if current_record is not None and content:
-                current_record["content"] += " " + content
+                current_record["content"] += ("\n" if include_training else " ") + content
 
             previous_was_bullet = True
             continue
@@ -74,23 +74,28 @@ def parse_project_and_experience(resume_text, *, include_training=False):
 
             is_continuation = (
                 line[0].islower()
-                or previous_content.endswith("-")
+                or previous_content.endswith(("-", ","))
                 or (
                     previous_content
                     and not previous_content.endswith((".", "!", "?"))
                     and len(line.split()) < 12
+                    and not (include_training and line.istitle())
                 )
             )
 
             if is_continuation:
 
                 current_record["content"] = (
-                    previous_content.rstrip("-")
-                    + " "
+                    previous_content
+                    + ("" if previous_content.endswith("-") else " ")
                     + line
                 )
 
                 continue
+
+        if (include_training and current_record and not previous_was_bullet
+                and re.match(r"^(?:event|hackathon|sponsor|tech stack|subtitle)\s*:", line, re.I)):
+            continue
 
         # Otherwise, treat this as a new project or experience title
         record_type = (

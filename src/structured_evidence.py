@@ -1,12 +1,12 @@
 import re
 
 if __package__:
-    from .evidence_classifier import detect_sections
+    from .evidence_classifier import detect_sections, detect_heading
     from .evidence_extraction import split_into_sentences
     from .evidence_attribution import parse_project_and_experience
     from .text_cleaning import clean_text
 else:  # Direct script execution
-    from evidence_classifier import detect_sections
+    from evidence_classifier import detect_sections, detect_heading
     from evidence_extraction import split_into_sentences
     from evidence_attribution import parse_project_and_experience
     from text_cleaning import clean_text
@@ -64,8 +64,29 @@ def is_header_or_contact_information(sentence):
 # STRUCTURED EVIDENCE EXTRACTION
 # --------------------------------------------------
 
+def reconstruct_lines(text):
+    section = ""
+    lines = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if re.fullmatch(r"page \d+ (?:of|/) \d+", line, re.I):
+            continue
+        heading = detect_heading(line, include_training=True)
+        if heading:
+            section = heading
+        elif (section == "skills" and lines and lines[-1].endswith(",") and line
+              and not re.match(r"[-*\u2022]|[^,]{1,40}:", line)
+              and not any(p.search(line) for p in (EMAIL_PATTERN, PHONE_PATTERN, URL_PATTERN))):
+            lines[-1] += " " + line
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def extract_structured_evidence(resume_text, *, include_short=False):
 
+    if include_short:
+        resume_text = reconstruct_lines(resume_text)
     sections = detect_sections(resume_text, include_training=include_short)
 
     # Parse project and experience records once
@@ -98,9 +119,8 @@ def extract_structured_evidence(resume_text, *, include_short=False):
 
             for record in relevant_records:
 
-                sentences = split_into_sentences(
-                    record["content"]
-                )
+                sentences = [sentence for bullet in record["content"].splitlines()
+                             for sentence in split_into_sentences(bullet)]
 
                 for sentence in sentences:
 
@@ -109,6 +129,8 @@ def extract_structured_evidence(resume_text, *, include_short=False):
                     if not include_short and len(sentence.split()) < 3:
                         continue
 
+                    if include_short and any(p.search(sentence) for p in (EMAIL_PATTERN, PHONE_PATTERN, URL_PATTERN)):
+                        continue
                     structured_evidence.append({
                         "section": section_name,
                         "evidence": sentence,
