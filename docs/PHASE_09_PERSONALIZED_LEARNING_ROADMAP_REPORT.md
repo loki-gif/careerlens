@@ -5,7 +5,7 @@ Starting point c3b5fb8 on master. No remote. SHA-256 inventory in outputs/phase9
 ## Implementation checklist
 
 - [x] Freeze development and holdout annotations. Validate original resources and graph.
-- [ ] Implement deterministic classification, selection, prerequisites, scheduling and projects.
+- [x] Implement deterministic classification, selection, prerequisites, scheduling and projects.
 - [ ] Bind API progress and export to revision and expiry.
 - [ ] Generate contracts and implement the React workflow.
 - [ ] Evaluate synthetic plans, regressions, accessibility and history. Publish guides.
