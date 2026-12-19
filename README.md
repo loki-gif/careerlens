@@ -1,5 +1,11 @@
 # CareerLens
 
+## Phase 8.1.1 | Hybrid validation and reliability
+
+Prefer **Local NLP** for private processing. The compatibility default remains curated. On 15 development jobs local F1 reached 91.02% and on six new synthetic holdout jobs it reached 86.27%. Live Groq benefit is pending credentials. [Results and reproduction](docs/PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).
+
+Run `python -m scripts.evaluate811 freeze` and `python -m scripts.evaluate811 current` for the current benchmark. Use checkpoint 701552f in a separate checkout to reproduce the older Phase 8.1 commands below. Frozen historical results are tied to the original code.
+
 ## Phase 8.1 | Local NLP and optional enrichment
 
 Use **Local NLP** for source-aware extraction with the bundled taxonomy and no job provider. **Hybrid NLP + AI** can request help on selected unknowns only with permission. Curated remains the default. External recommendations require independent permission. Review the reported scope before interpreting alignment.

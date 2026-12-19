@@ -1,5 +1,9 @@
 # CareerLens local API v1
 
+### Phase 8.1.1
+
+metadata.extraction.local.reconciliation_ms measures the proposal decision loop in milliseconds, excluding the final group merge. IDs of already accepted local groups remain stable within enrichment. When a duty retains narrower tool members, requirement.text may include more context than skills. Source offsets still refer to the submitted input.
+
 ## Phase 8.1 additions
 
 GET /api/v1/configuration returns taxonomy_available, taxonomy_version and enrichment_available. POST /api/v1/analyses accepts extraction_mode local or hybrid as well as curated, dynamic and auto. Use multipart allow_external_job=true only with explicit job approval. Local ignores that permission. Hybrid works without it. The response metadata.extraction.local includes statement decisions, conflicts, timings and counts. A filtered statement can have empty text and zero width. Unknowns are review-only. Group method and extraction method have different scopes. No change to recommendation preview tokens, expiry, deletion or export privacy. See [OpenAPI](openapi.json).
@@ -35,7 +39,7 @@ All paths below except /health are relative to /api/v1. Responses are JSON excep
 
 ### Create
 
-Send resume as a binary TXT, PDF or DOCX part. Send exactly one job_text string or job_file binary part. Omit unused fields. Optional extraction_mode is curated (default), dynamic or auto. Optional allow_external_job is the lowercase multipart string true or false (default). Duplicates and unknown fields are rejected. Set browser FormData directly so the browser supplies the boundary. MIME type alone is never sufficient.
+Send resume as a binary TXT, PDF or DOCX part. Send exactly one job_text string or job_file binary part. Omit unused fields. Optional extraction_mode is curated (default), local, hybrid, dynamic or auto. Optional allow_external_job is the lowercase multipart string true or false (default). Duplicates and unknown fields are rejected. Set browser FormData directly so the browser supplies the boundary. MIME type alone is never sufficient.
 
 Local PowerShell example from the project root while Uvicorn is running:
 

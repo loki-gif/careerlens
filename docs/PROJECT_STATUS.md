@@ -1,5 +1,13 @@
 # CareerLens status
 
+## Phase 8.1.1 | 18 December 2026
+
+**Verified.** 590 offline Python passes, three skips, two cached MiniLM passes, 39 frontend passes and five controlled Edge scenarios. Education and direct duties now retain more specific text. Local groups keep their IDs through enrichment. The short DevOps regression matched 8/8 and the long matched 27/28. No scoring policy changes.
+
+**Pending.** The authorized one-request synthetic smoke stopped before transport because the process had no Groq credential. Live dynamic and hybrid performance remain unverified. Keep Local NLP as the recommendation. [Phase report and bounded continuation](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).
+
+**Risks and next work.** The new synthetic holdout has only six jobs. Descriptive technology names, category disagreement, lexical alias flags and incomplete scope require review. Phase 8.2 has not started.
+
 ## Phase 8.1 | 18 December 2026
 
 **Completed.** Packaged and verified taxonomy 1.0.0, deterministic local groups and review decisions, optional constrained enrichment, API, React, frozen evaluation and browser flows. [Measurement record](PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md).

@@ -1,5 +1,9 @@
 # Extraction reliability
 
+## Phase 8.1.1
+
+Flat degree alternatives preserve complete specializations. Direct action-object duties retain task wording. Multiword unknowns remain review-only. Enrichment rejects non-single and qualification proposals before merging and appends new IDs after accepted local groups. Legacy lexical audits still flag some approved aliases. Exact spans and lexical support are reported separately. [Frozen results](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).
+
 ## Phase 8.1
 
 Local extraction preserves evidence-free review terms and original offsets. Hybrid may return method local with no calls, rejected proposals or provider failure. Check status, local.enrichment and fallback together. ALL_PLANNED_SECTIONS_PROCESSED does not establish semantic completeness. [Decision rules](LOCAL_NLP_ARCHITECTURE.md) and [error counts](PHASE_08_1_LOCAL_HYBRID_EXTRACTION_REPORT.md).

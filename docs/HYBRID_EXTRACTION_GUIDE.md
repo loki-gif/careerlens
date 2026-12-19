@@ -1,5 +1,9 @@
 # Local and hybrid operation
 
+## Phase 8.1.1 validation
+
+Use the [current evaluation procedure](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md) for synthetic comparisons. scripts.live811 requires explicit live enablement and synthetic-job permission. It shares one persistent 32-request maximum across both modes. The smoke reserves at most one attempt. Only exact single-technology proposals with technical or tool categories can enrich a local job. Descriptive multiword terms stay local for review. Processing a job gives no authorization to process resume context.
+
 Start with Local NLP. Curated stays the compatibility default. Dynamic AI and Auto retain their existing external extraction semantics. Hybrid NLP + AI runs local first. An authorized request can still make zero provider calls.
 
 ```powershell
@@ -15,7 +19,7 @@ A proposal must survive existing structured validation, source and priority chec
 
 Enrichment ceilings include 900 characters and ten units per chunk, three chunks, four requests, one retry, eight seconds wait budget, 45 seconds processing budget, 30 rows, zero correction rounds and 1,024 output tokens. A caller can lower the limits. There is no demonstrated live benefit yet.
 
-## Optional live verification, unexecuted
+## Historical Phase 8.1 optional live verification at 701552f, unexecuted
 
 Only after explicit approval for the corresponding synthetic jobs, inject GROQ_API_KEY securely in the process and enable the live switch. No .env loading is required. These are separate permissions. The second command requires its own authorization and frozen holdout. No resume permission is involved.
 
