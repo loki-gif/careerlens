@@ -164,6 +164,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analyses/{analysis_id}/roadmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_v1_analyses__analysis_id__roadmap_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_analyses__analysis_id__roadmap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/roadmap/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Plan */
+        get: operations["export_plan_api_v1_analyses__analysis_id__roadmap_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/roadmap/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_v1_analyses__analysis_id__roadmap_tasks__task_id__patch"];
+        trace?: never;
+    };
     "/api/v1/configuration": {
         parameters: {
             query?: never;
@@ -828,6 +880,29 @@ export interface components {
             /** Preview Token */
             preview_token?: string | null;
         };
+        /** Goal */
+        Goal: {
+            /**
+             * Disposition
+             * @default schedule
+             * @enum {string}
+             */
+            disposition: "schedule" | "review" | "defer";
+            /** Evidence */
+            evidence: string[];
+            /** Kind */
+            kind: string;
+            /** Lesson */
+            lesson: string | null;
+            /** Priority */
+            priority: string;
+            /** Reason */
+            reason: string;
+            /** Requirements */
+            requirements: string[];
+            /** Skill */
+            skill: string;
+        };
         /** Guidance */
         Guidance: {
             /**
@@ -919,6 +994,39 @@ export interface components {
             sources: components["schemas"]["Source"][];
             /** Text */
             text: string;
+        };
+        /** Lesson */
+        Lesson: {
+            /** Aliases */
+            aliases: string[];
+            /** Check */
+            check: string;
+            /**
+             * Cost
+             * @default Included
+             * @constant
+             */
+            cost: "Included";
+            /** Deliverable */
+            deliverable: string;
+            /** Hours */
+            hours: number;
+            /** Id */
+            id: string;
+            /** Instructions */
+            instructions: string;
+            /**
+             * Provenance
+             * @default CareerLens original exercise
+             * @constant
+             */
+            provenance: "CareerLens original exercise";
+            /** Requires */
+            requires: string[];
+            /** Taxonomy Id */
+            taxonomy_id?: string | null;
+            /** Title */
+            title: string;
         };
         /** Link */
         Link: {
@@ -1043,6 +1151,96 @@ export interface components {
             /** Surface */
             surface: string;
         };
+        /** Plan */
+        Plan: {
+            /** Assumed */
+            assumed: string[];
+            /** Fingerprint */
+            fingerprint: string;
+            /** Goals */
+            goals: components["schemas"]["Goal"][];
+            /**
+             * Graph
+             * @default paths/1
+             */
+            graph: string;
+            /** Id */
+            id: string;
+            /**
+             * Knowledge
+             * @default learning/1
+             */
+            knowledge: string;
+            /**
+             * Notice
+             * @default Approximate hours for practice with fictional data. Confirm your needs first. Self-reported progress does not verify proficiency or change alignment. Regeneration retains matching exercise sessions on this revision only. Export before changes.
+             */
+            notice: string;
+            /**
+             * Policy
+             * @default career-roadmap/v1
+             */
+            policy: string;
+            preferences: components["schemas"]["Preferences"];
+            /** Resources */
+            resources: components["schemas"]["Lesson"][];
+            /** Revision */
+            revision: number;
+            /** Tasks */
+            tasks: components["schemas"]["SessionTask"][];
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+        };
+        /** PlanRequest */
+        PlanRequest: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** Plan Id */
+            plan_id: string | null;
+            preferences: components["schemas"]["Preferences"];
+            /** Revision */
+            revision: number;
+            /** Version */
+            version: number;
+        };
+        /** Preferences */
+        Preferences: {
+            /** Choices */
+            choices?: {
+                [key: string]: "know" | "strengthen" | "begin" | "defer" | "prefer";
+            };
+            /**
+             * Format
+             * @default project
+             * @enum {string}
+             */
+            format: "practice" | "project";
+            /**
+             * Hours
+             * @default 5
+             */
+            hours: number;
+            /**
+             * Level
+             * @default unsure
+             * @enum {string}
+             */
+            level: "unsure" | "beginner" | "intermediate" | "experienced";
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Weeks
+             * @default 4
+             * @enum {integer}
+             */
+            weeks: 2 | 4 | 8 | 12;
+        };
         /** Preview */
         Preview: {
             /** Analysis Id */
@@ -1079,6 +1277,21 @@ export interface components {
         /** Problem */
         Problem: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /** Progress */
+        Progress: {
+            /** Completed */
+            completed: number;
+            /** Milestones */
+            milestones: number;
+            /** Percent */
+            percent: number;
+            /** Planned */
+            planned: number;
+            /** Remaining */
+            remaining: number;
+            /** Studied */
+            studied: number;
         };
         /** QualificationAssessment */
         QualificationAssessment: {
@@ -1389,6 +1602,27 @@ export interface components {
             /** Recommendations Invalidated */
             recommendations_invalidated: boolean;
         };
+        /** RoadmapView */
+        RoadmapView: {
+            /** Analysis Id */
+            analysis_id: string;
+            /**
+             * Api Version
+             * @default v1
+             * @constant
+             */
+            api_version: "v1";
+            plan: components["schemas"]["Plan"] | null;
+            /** Plan Id */
+            plan_id: string | null;
+            progress: components["schemas"]["Progress"] | null;
+            /** Revision */
+            revision: number;
+            /** Stale */
+            stale: boolean;
+            /** Version */
+            version: number;
+        };
         /** ScoringPolicy */
         ScoringPolicy: {
             /**
@@ -1445,6 +1679,30 @@ export interface components {
             source_title: string | null;
             /** Source Type */
             source_type: string | null;
+        };
+        /** SessionTask */
+        SessionTask: {
+            /** Hours */
+            hours: number;
+            /** Id */
+            id: string;
+            /** Milestone */
+            milestone: string;
+            /** Note */
+            note: string;
+            /** Requirements */
+            requirements: string[];
+            /** Session */
+            session: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED" | "DEFERRED";
+            /** Studied */
+            studied: number;
+            /** Week */
+            week: number;
         };
         /** Source */
         Source: {
@@ -1514,6 +1772,18 @@ export interface components {
             /** Items */
             items: components["schemas"]["Suggestion"][];
         };
+        /** TaskRequest */
+        TaskRequest: {
+            /** Analysis Id */
+            analysis_id: string;
+            change: components["schemas"]["Update"];
+            /** Plan Id */
+            plan_id: string | null;
+            /** Revision */
+            revision: number;
+            /** Version */
+            version: number;
+        };
         /** TermHit */
         TermHit: {
             /** Alias */
@@ -1524,6 +1794,18 @@ export interface components {
             start: number;
             /** Text */
             text: string;
+        };
+        /** Update */
+        Update: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED" | "DEFERRED";
+            /** Studied */
+            studied: number;
         };
     };
     responses: never;
@@ -2753,6 +3035,539 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Review"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_api_v1_analyses__analysis_id__roadmap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_api_v1_analyses__analysis_id__roadmap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export_plan_api_v1_analyses__analysis_id__roadmap_export_get: {
+        parameters: {
+            query: {
+                plan_id: string;
+                revision: number;
+                version: number;
+            };
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_api_v1_analyses__analysis_id__roadmap_tasks__task_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapView"];
                 };
             };
             /** @description Bad Request */

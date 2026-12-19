@@ -5,6 +5,7 @@ from threading import RLock
 from time import monotonic
 
 from src.schemas import AnalysisResult
+from src.roadmap import Plan, MAX_BYTES
 from .contracts import Analysis, EvidenceRecord
 from .review import initial
 from .errors import Failure
@@ -17,6 +18,7 @@ class Entry:
     deadline: float
     size: int
     job: str
+    plan: Plan | None = None
 
 
 class Store:
@@ -58,9 +60,16 @@ class Store:
     def update(self, entry, report):
         return self._put(entry.result, entry.view.model_copy(update={"recommendations": report}), entry)
 
-    def _put(self, result, view, old=None, job=""):
+    def save_plan(self, entry, plan):
+        return self._put(entry.result, entry.view, entry, plan=plan, return_entry=True)
+
+    def _put(self, result, view, old=None, job="", plan=None, return_entry=False):
+        plan = plan or (old.plan if old else None)
+        plan_size = len(plan.model_dump_json().encode()) if plan else 0
+        if plan_size > MAX_BYTES:
+            raise Failure(413, "PLAN_LIMIT", "Reduce roadmap size or notes.")
         job = old.job if old else job
-        size = len(view.model_dump_json().encode()) + len(job.encode())
+        size = len(view.model_dump_json().encode()) + len(job.encode()) + plan_size
         with self.lock:
             self.purge()
             if old and self.get(view.analysis_id) is not old:
@@ -69,5 +78,7 @@ class Store:
             if (not old and len(self.entries) >= self.settings.records) or used+size > self.settings.store_bytes:
                 raise Failure(503, "STORE_FULL", "Delete a retained analysis or reduce input size.", True)
             deadline = old.deadline if old else self.clock()+self.settings.ttl_seconds
-            self.entries[view.analysis_id] = Entry(result, view, deadline, size, job)
+            self.entries[view.analysis_id] = Entry(result, view, deadline, size, job, plan)
+            if return_entry:
+                return self.entries[view.analysis_id]
         return view

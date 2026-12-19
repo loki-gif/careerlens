@@ -61,7 +61,7 @@ class Boundary:
             if host not in HOSTS or (headers.get("origin") and headers["origin"] not in
                     (*ORIGINS, "http://" + headers["host"])):
                 raise Failure(403, "LOCAL_ONLY", "Use an approved loopback host and origin.")
-            if scope["method"] == "POST":
+            if scope["method"] in ("POST", "PATCH"):
                 acquired = self.slots.acquire(blocking=False)
                 if not acquired:
                     raise Failure(503, "BUSY", "All analysis slots are in use.", True)

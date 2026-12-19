@@ -29,9 +29,11 @@ from .settings import APP_VERSION, ORIGINS, Settings
 from .store import Store
 from .review import Draft, Review, propose, suggestions
 from .recalculation import apply_revision
+from . import roadmaps
 
 ERRORS = {code: {"model": api.Problem} for code in (400, 403, 404, 409, 413, 415, 422, 429, 500, 502, 503, 504)}
 router = APIRouter(prefix="/api/v1", responses=ERRORS)
+router.include_router(roadmaps.router)
 
 
 @router.get("/configuration")
@@ -231,7 +233,7 @@ def create_app(settings=None, *, model=None, clock=monotonic):
         operational.addHandler(logging.StreamHandler())
     operational.setLevel(logging.INFO)
     application.add_middleware(CORSMiddleware, allow_origins=list(ORIGINS), allow_credentials=False,
-                               allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"],
+                               allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"],
                                expose_headers=["X-Request-ID", "Content-Disposition"])
     application.add_middleware(Boundary, settings=settings)
 

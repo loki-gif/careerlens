@@ -6,6 +6,6 @@ Starting point c3b5fb8 on master. No remote. SHA-256 inventory in outputs/phase9
 
 - [x] Freeze development and holdout annotations. Validate original resources and graph.
 - [x] Implement deterministic classification, selection, prerequisites, scheduling and projects.
-- [ ] Bind API progress and export to revision and expiry.
+- [x] Bind API progress and export to revision and expiry.
 - [ ] Generate contracts and implement the React workflow.
 - [ ] Evaluate synthetic plans, regressions, accessibility and history. Publish guides.
