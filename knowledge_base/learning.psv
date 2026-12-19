@@ -1,0 +1,35 @@
+id|title|aliases|requires|hours|instructions|deliverable|check
+py|Python|Python scripting||3|Read five synthetic incidents from CSV. Group by severity and handle one malformed row.|Parser and two tests|Four valid rows counted and one rejection logged
+sql|SQL|SQL fundamentals||3|Create local tickets and owners tables. Insert five tickets including one unassigned. Join and group by owner.|Schema and query file|Owner totals include the unassigned ticket and sum to five
+queries|Advanced SQL|query optimization|sql|4|Rank tickets per owner with a window function. Compare query plans before and after adding an index.|Annotated query plans|Explain the rank order and whether the index was used
+model|Data modeling|Data modelling||2|Draw customers, tickets and updates. Label keys and cardinalities. Walk through two updates.|Entity diagram|Each update maps to exactly one ticket without repeating customer details
+git|Git|version control||3|Initialize a local repository. Commit two edits on separate branches to the same line and resolve the merge.|Merge history|Both intended edits survive and the working tree is clean
+hub|GitHub|code repositories|git|2|Simulate a pull request between two local clones. Review a diff and revise the patch.|Diff and review note|Link each review comment to a follow-up change
+ci|CI/CD|GitHub Actions,continuous integration|git|3|Draft a workflow running a test on each push. Run its commands locally with passing and failing inputs.|Workflow file and run log|A failing test stops the local sequence
+linux|Linux|Linux fundamentals||2|Create a scratch directory, navigate it, list your own processes and inspect file permissions.|Command transcript|Explain one permission and identify the running shell
+cli|Command-line tools|command line,command-line proficiency,command line interface||2|Create a local text file with three INFO and two ERROR lines. Filter, count and redirect results using a pipe.|Commands and saved output|The output shows two errors and the input is unchanged
+bash|Bash|shell scripting|cli|3|Wrap a log filter in a shell script. Quote paths and handle missing input.|Script and sample runs|A path containing spaces works and missing input exits nonzero
+logs|Log analysis|||2|Write six timestamped events for two fictional requests. Trace a timeout and retry by request ID.|Incident timeline|Separate the two requests and distinguish observations from hypotheses
+ticket|Ticketing systems|ticket handling,incident management||2|Record a fictional timeout, priority, reproduction steps, investigation, resolution and closure check.|Incident ticket|Another reader can repeat the checks without private data
+jira|Jira||ticket|2|Sketch a Jira-style issue board locally. Move a synthetic issue through triage, work and verification.|Board and transition log|Each move records owner, reason and acceptance criteria
+sheet|Spreadsheets|Excel,Microsoft Excel,Google Sheets||2|Clean a duplicate from six synthetic sales rows. Use a formula and pivot by region.|Workbook and brief summary|Pivot totals equal the five cleaned rows
+office|Office productivity tools|standard office productivity tools||2|Summarize a fictional outage in a document and a short slide with a timeline.|Brief and slide|Both formats agree on dates, impact and next action
+docker|Docker|containerization||3|Package a local sample app. Run it twice with different environment settings and remove the containers.|Dockerfile and smoke test|A clean rebuild reproduces the response without embedded secrets
+compose|Docker Compose||docker|4|Connect two local services by name on an isolated network. Restart one and check recovery.|Compose file and test log|Services reconnect after restart
+kube|Kubernetes||docker|5|Deploy a toy container to a local cluster. Scale to two replicas and roll back one deployment.|Manifest and rollout notes|Check ready replicas and confirm the restored version
+rest|REST APIs|REST API,REST||2|Specify a local ticket endpoint. Write a success, missing item and invalid input example.|Request and response table|Methods and status codes distinguish all three cases
+fast|FastAPI||py,rest|4|Implement the ticket endpoint locally with input validation. Test valid and malformed payloads.|API module and tests|Tests cover a success and validation error
+net|Networking|network troubleshooting,computer networks||2|Trace a fictional hostname through DNS, TCP and HTTP. Introduce a wrong DNS record.|Sequence diagram|Identify which stage fails and why HTTP cannot start
+cloud|Cloud platforms|cloud fundamentals|net|3|Sketch a small private service with storage, least privilege and a backup path. Use no live account.|Architecture sketch|Explain one recovery path and one cost risk
+metrics|Performance monitoring|monitoring||2|Create a latency series with a spike. Choose a threshold and compare two sampling windows.|Annotated chart|Identify one false alarm and explain the window effect
+prom|Prometheus||metrics|3|Draft a scrape configuration for a local test counter and compute its rate over two windows.|Configuration and rate table|Manual rate matches sample increments
+graf|Grafana||metrics|3|Design dashboard panels from a synthetic latency series. Label units and annotate a spike.|Dashboard mockup|Show the spike at two time ranges and distinguish missing data from zero
+stream|Event streaming|event-driven systems||2|Trace six keyed messages across two partitions and simulate a replay.|Partition ledger|Explain per-key order and duplicate handling
+kafka|Apache Kafka|Kafka|stream|5|Run a local Kafka producer and consumer on synthetic events. Restart the consumer and inspect group offsets.|Producer, consumer and offset log|Explain replay behavior and confirm all event IDs were processed
+cass|Apache Cassandra|Cassandra|model|4|Model a query by device and day. Write a partitioned table and two example reads.|CQL schema and query notes|Both reads specify a partition key and return expected sample rows
+pg|PostgreSQL|Postgres|sql|3|Load synthetic orders in a local PostgreSQL database and test transaction rollback.|Migration and test queries|Rollback restores the original count
+de|Data engineering|ETL|py,sql|4|Load synthetic events into a staging table. Reject malformed records and rerun the batch.|Load script and reconciliation report|A rerun adds no duplicates
+ml|Machine learning|ML|py|4|Split a toy dataset before fitting a classifier. Compare predictions to a majority baseline.|Notebook and confusion matrix|Identify leakage risks and explain two errors
+rag|Retrieval-augmented generation|RAG,retrieval augmented generation|py|4|Index five fictional notes locally. Retrieve passages for three questions and draft cited answers by hand.|Question, passage and answer table|Every answer cites a supporting passage or abstains
+java|Java|||3|Parse synthetic ticket priorities and handle invalid input in a local class.|Class and tests|Unknown priorities fail explicitly
+test|Software testing|QA,quality assurance||2|Design valid, invalid and boundary cases for ticket creation. Run them on a toy form.|Test matrix|Record expected and observed behavior for each boundary

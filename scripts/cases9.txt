@@ -1,0 +1,11 @@
+# split|role|job (semicolon separates lines)|resume skill list or >project|weeks|hours|required objective labels|preferred labels|manual labels
+development|Graduate support|@support|@support|4|5|SQL,data modeling,log analysis,command-line tools,Python,ticketing systems,spreadsheets,office productivity tools|Jira,Java,code repositories,Kafka,Apache Cassandra|location
+development|Junior DevOps|Required:;Docker;Kubernetes;Git;Preferred:;Grafana|HTML|2|2|Docker,Kubernetes,Git|Grafana|
+development|Data analyst|Required:;SQL and Python;Spreadsheets|>Built Python services for invoices.|4|4|SQL,spreadsheets||
+development|Data engineer|Required:;SQL;Python;Kafka|>Used Kafka-compatible Redpanda.|8|5|SQL,Python,Kafka||
+development|Backend developer|Required:;Python or Java;FastAPI;Docker|>Built Python services for invoices.|4|5|FastAPI,Docker||
+holdout|Full-stack developer|Required:;Git and Docker;Preferred:;Java|>Used Git to manage branches.|2|1|Docker|Java|
+holdout|AI engineer|Required:;Python;Machine learning;RAG|Python|8|3|Python,machine learning,retrieval-augmented generation||
+holdout|Cybersecurity analyst|Required:;Log analysis;Linux;Preferred:;Bash|Linux|4|3|log analysis,Linux|Bash|
+holdout|QA engineer|Required:;Python or Bash;SQL|Bash|2|3|Bash,SQL||
+holdout|IT service analyst|Required:;Ticketing systems;Log analysis;Preferred:;Jira|>Experience with Jira.|4|5|ticketing systems,log analysis|Jira|
