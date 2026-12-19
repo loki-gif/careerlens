@@ -6,21 +6,22 @@ from time import perf_counter
 
 from .dynamic_requirement_extraction import DURATION, source_lines, validate, normalize
 from .extraction_plan import Budget, process, code_for
+from .competencies import extend
 from .job_statements import statements, mentions, BULLET
 from .provider import ExtractionError, Groq
 from .requirement_relationships import partition, EXAMPLE
 from .schemas import Extraction, JobRequirement, LocalScope, Priority
 from .taxonomy import load, VERSION, TaxonomyError, norm
 
-ACTION=re.compile(r"^(?:you (?:will|must) )?(?:investigate|diagnose|monitor|implement|define|"
+ACTION=re.compile(r"^(?:you (?:will|must) )?(?:prepare|investigate|diagnose|monitor|implement|define|"
                   r"build|develop|create|manage|lead|configure|deploy|maintain|document|audit|"
                   r"collaborate|coordinate|troubleshoot|perform|present|publish|participate|"
                   r"design|review|ensure|write|track|optimize|operate|test|migrate|reconcile|"
                   r"secure|automate|support|verify|provide|evaluate|integrate|trace|analyze|use)\b",re.I)
-LEVEL=re.compile(r"\b(?:basic|familiarity|working knowledge|intermediate|strong understanding|"
+LEVEL=re.compile(r"\b(?:excellent|deep understanding|exposure|professional experience|basic|familiarity|working knowledge|intermediate|strong understanding|"
                  r"advanced|hands-on|expert(?:-level)?|beginner|proficient|proficiency|fluent)\b",re.I)
 ADMIN=re.compile(r"\b(?:availability|available immediately|work authori[sz]ation|authorized to work|"
-                 r"work permit|willing to relocate|must reside|able to work|shift work|graduat(?:ing|ion) in \d{4})\b",re.I)
+                 r"willing to travel|must travel|travel required|must be based|willing to work (?:shifts|nights)|work permit|willing to relocate|must reside|able to work|shift work|graduat(?:ing|ion) in \d{4})\b",re.I)
 EDU=re.compile(r"\b(?:degree|bachelor|master['’]?s|ph\.?d|graduates?|diploma|enroll(?:ed|ment)|university)\b",re.I)
 UNKNOWN=re.compile(r"\b(?:[A-Z][a-z]+[A-Z][\w.+#-]*|[A-Z]{2,}[0-9]*|[A-Z]\w+[-.]\d+)\b")
 ROLE=re.compile(r"\b(?:engineer|analyst|developer|administrator|scientist|tester|specialist|architect|consultant)$",re.I)
@@ -92,6 +93,8 @@ def interpret(st,index,layer):
     if layer in ("lookup","context"):
         return [requirement(st,[m.label],m.category,origin="local_taxonomy") for m in hits]
     full=layer=="full"
+    if full:
+        hits=extend(st,index)
     duration=DURATION.search(text) if full else None
     level=LEVEL.search(text) if full else None
     if full and re.search(r"\b(?:one|two|three|\d+) (?:cloud )?platforms? and (?:one|two|three|\d+)",text,re.I):
@@ -134,7 +137,9 @@ def interpret(st,index,layer):
             return [requirement(st,[phrase[0]],"EXPERIENCE",duration=duration[0])]
     if not degree:
         st.unknown=unknowns(st)
-    if st.unknown:
+    if st.unknown and hits and not re.search(r"\bor\b|either|one of",text,re.I) and re.search(r"\band\b",text,re.I):
+        st.reason="partial: unknown coordinated term"
+    elif st.unknown:
         st.reason="unknown technology"
         return []
     if full and not hits and re.search(r"\b(?:fresher|freshers|enrollment|graduation|internship)\b",text,re.I):
@@ -145,6 +150,39 @@ def interpret(st,index,layer):
             return [requirement(st,[text],"RESPONSIBILITY")]
         if re.search(r"practical exposure",text,re.I):
             return [requirement(st,[text],"EXPERIENCE")]
+    if full and hits:
+        marker=EXAMPLE.search(src.text)
+        if marker and re.search(r"\bat least one (?:\w+ ){0,2}language\b",src.text[:marker.start()],re.I):
+            children=[m for m in hits if m.start>=src.start+marker.end()]
+            if len({m.concept_id for m in children})<2 or re.search(r"\band\b",src.text[marker.end():],re.I):
+                st.reason="unresolved non-exhaustive family"
+                return []
+            item=requirement(st,list(dict.fromkeys(m.label for m in children)),"TECHNICAL_SKILL",
+                             "ANY_OF",duration[0] if duration else None,level[0] if level else None)
+            return [replace(item,limitation="Non-exhaustive language family. Other languages may qualify. Review manually.")]
+        preference=re.search(r",\s*preferably\s+",src.text,re.I)
+        if preference:
+            if len(hits)!=2 or not hits[0].end<=src.start+preference.start()<hits[1].start or duration:
+                st.reason="ambiguous preferred example"
+                return []
+            core,tool=hits
+            parent=requirement(st,[core.label],core.category,level=level[0] if level else None)
+            child=requirement(st,[tool.label],tool.category)
+            return [parent,replace(child,priority=Priority.PREFERRED,limitation="Preferred example only.")]
+        levels=list(LEVEL.finditer(src.text))
+        if (len(levels)==2 and len(hits)==1 and levels[1][0].casefold()=="proficiency"
+                and levels[0].end()<=hits[0].start-src.start<hits[0].end-src.start<=levels[1].start()):
+            levels=levels[:1]
+        if len(levels)>1:
+            if (len(levels)==len(hits)==2 and not duration and not re.search(r"\bor\b",text,re.I)
+                    and levels[0].end()<=hits[0].start-src.start<hits[0].end-src.start<=levels[1].start()
+                    and levels[1].end()<=hits[1].start-src.start and re.search(r"\band\b",text,re.I)):
+                return [requirement(st,[m.label],m.category,level=q[0]) for m,q in zip(hits,levels)]
+            st.reason="multiple proficiency scopes"
+            return []
+        if (len(hits)==1 and not marker and not ACTION.match(text)
+                and re.search(r"\band\s+(?:[a-z-]+\s+){1,4}[a-z-]+[.]?$",src.text[hits[0].end-src.start:],re.I)):
+            st.reason="partial: review additional competency"
     groups=partition(st,hits)
     items=[]
     for members,relation in groups:
@@ -158,7 +196,7 @@ def interpret(st,index,layer):
               not re.match(r"^(?:you (?:will|must) )?use\b",text,re.I)):
             category="RESPONSIBILITY"
             # Keep full action and object for direct duties, preserve distinct coordinated members.
-            if (full and relation=="SINGLE" and len(groups)==1 and len(text.split())>=3
+            if (full and not members[0].concept_id.startswith("phrase:") and relation=="SINGLE" and len(groups)==1 and len(text.split())>=3
                     and not re.search(r"\b(?:and|or|using|via|with|for|to|in)\b",text,re.I)):
                 items.append(requirement(st,[text],category,level=level[0] if level else None))
                 continue
@@ -295,7 +333,8 @@ def extract_local(job,meta,provider=None,authorized=False,budget=None,*,layer="f
         found=interpret(st,index,layer)
         scope.detected+=len(st.mentions)
         if found:
-            st.decision,st.reason="accepted",found[0].method
+            if not st.reason.startswith("partial:"):
+                st.decision,st.reason="accepted",found[0].method
             rows.extend(found)
         elif not st.reason:
             st.reason="no reliable requirement interpretation"

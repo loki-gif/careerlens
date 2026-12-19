@@ -4,7 +4,9 @@ import re
 from .schemas import TermHit
 
 EQUIVALENTS = (("postgres", "postgresql"), ("aws", "amazon web services"),
-               ("eda", "exploratory data analysis"), ("ci", "continuous integration"))
+               ("eda", "exploratory data analysis"), ("ci", "continuous integration"),
+               ("kafka", "apache kafka"), ("cassandra", "apache cassandra"),
+               ("data modeling", "data modelling"))
 
 
 def _technical_context(term, match, text, section):
@@ -38,4 +40,5 @@ def find_terms(term, text, section=""):
         for match in re.finditer(pattern, text, re.I):
             if _technical_context(candidate, match, text, section):
                 hits.append(TermHit(match.start(), match.end(), match.group(), candidate != key))
-    return sorted(hits, key=lambda h: h.start)
+    ordered = sorted(hits, key=lambda h: (h.start, -h.end))
+    return [h for i,h in enumerate(ordered) if not i or h.start >= ordered[i-1].end]

@@ -16,7 +16,13 @@ IGNORE = re.compile(r"\b(?:we (?:use|offer|provide)|our (?:company|stack|team us
                     r"freshers? welcome|apply (?:at|to|via)|salary|location:|equal opportunity)\b",re.I)
 CHOICE = re.compile(r"\b(?:(?:at least )?one of(?: the following)?|either|any of)\s*:?\s*$",re.I)
 BULLET = re.compile(r"^\s*(?:[•●▪*–-]|\d+[.)])\s*")
-PRIORITY = re.compile(r"\b(required|mandatory|must|essential|preferred|desirable|a plus|an advantage)\b",re.I)
+REQUIRED_SECTION = re.compile(r"^(?:key skills (?:&|and) requirements|technical requirements|what you will need)(?:\s*:\s*|$)",re.I)
+NEUTRAL_SECTION = re.compile(r"^(?:key responsibilities|what we are looking for|work location|work arrangement|"
+                             r"work location (?:&|and) interview process)[:.]?$",re.I)
+PREFERRED_SECTION = re.compile(r"^(?:additional advantages|bonus skills)[:.]?$",re.I)
+PROCESS = re.compile(r"^(?:interview process|work arrangement|work location|interview format)\s*:",re.I)
+PREFERENCE_EXCEPTION = re.compile(r"\bpreferred\s*(?:,?\s*but\s+)?not required\b",re.I)
+PRIORITY = re.compile(r"\b(required|mandatory|must|essential|preferred|desirable|a plus|an (?:added )?advantage|advantageous|would be beneficial|nice[- ]to[- ]have|bonus|ideally|minimum|at least one)\b",re.I)
 
 
 def wrapped_phrase(job, start, end, following, index):
@@ -64,7 +70,24 @@ def statements(job,index=None):
     for n,start,end,text in units(job,index):
         plain=BULLET.sub("",text).strip("*# ")
         heading=HEADING.match(plain)
-        if heading:
+        required=REQUIRED_SECTION.match(plain)
+        if required:
+            section="technical requirements"
+            priority=Priority.REQUIRED
+            plain=plain[required.end():]
+        elif PREFERRED_SECTION.fullmatch(plain):
+            section="preferred"
+            priority=Priority.PREFERRED
+            plain=""
+        elif NEUTRAL_SECTION.fullmatch(plain):
+            section=plain.lower().rstrip(":.")
+            priority=Priority.UNSPECIFIED
+            plain=""
+        elif re.fullmatch(r"interview process[:.]?",plain,re.I):
+            section="interview"
+            priority=Priority.UNSPECIFIED
+            plain=""
+        elif heading:
             section=heading["label"].lower()
             priority=Priority.REQUIRED if re.fullmatch(REQUIRED,section,re.I) else Priority.PREFERRED
             plain=plain[heading.end():]
@@ -74,15 +97,17 @@ def statements(job,index=None):
             plain=""
         elif EXCLUDE.match(plain):
             section="excluded"
+        plain=PREFERENCE_EXCEPTION.sub("preferred",plain)
         signals=list(PRIORITY.finditer(plain))
-        priorities={Priority.REQUIRED if re.fullmatch(r"required|mandatory|must|essential",m[0],re.I)
+        priorities={Priority.REQUIRED if re.fullmatch(r"required|mandatory|must|essential|minimum|at least one",m[0],re.I)
                     else Priority.PREFERRED for m in signals}
         p=next(iter(priorities)) if len(priorities)==1 else priority
         st=Statement(n,section,Source(text,start,end,p))
-        if not all(list(source_lines(t)) for t in text.splitlines() if t.strip()):
+        if not all(list(source_lines(PREFERENCE_EXCEPTION.sub("preferred",t))) for t in text.splitlines() if t.strip()):
             st.source=Source("",start,start,p)
             st.decision,st.reason="excluded","filtered input"
-        elif section=="excluded" or not plain or IGNORE.search(plain):
+        elif (section in ("excluded","interview") or not plain or IGNORE.search(plain) or PROCESS.match(plain)
+              or re.search(r"^(?:join our|we are hiring|our company|our products?|we are looking for a new team)\b", plain,re.I)):
             st.decision,st.reason="excluded","heading, optional or non-requirement"
         elif len(priorities)>1:
             st.reason="mixed inline priorities"

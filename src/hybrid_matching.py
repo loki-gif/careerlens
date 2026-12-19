@@ -1,4 +1,6 @@
 """Local exact/alias union with member-level semantic retrieval."""
+import re
+
 from .evidence_quality import assess, LEVELS, REVIEW
 from .exact_matching import find_terms
 from .qualifications import check
@@ -9,9 +11,29 @@ NONE = "NO_EVIDENCE_RETRIEVED"
 UNKNOWN = "NOT_ASSESSABLE"
 
 
+# Directional retrieval aids only. No exact hits, proficiency or qualification credit.
+RELATED = {
+    "sql": ("PostgreSQL", "Postgres", "MySQL"),
+    "code repositories": ("GitHub", "GitLab", "Bitbucket"),
+    "version control": ("Git", "Subversion"),
+    "performance monitoring": ("Prometheus", "Grafana"),
+    "ticketing systems": ("Jira", "ServiceNow", "Zendesk"),
+    "spreadsheets": ("Excel", "Google Sheets"),
+}
+
+
+def related_context(member, record):
+    if record.section not in ("projects", "experience"):
+        return None
+    for term in RELATED.get(member.casefold(), ()):
+        if find_terms(term, record.evidence, record.section):
+            return term
+    return None
+
+
 def rank(candidate, evidence):
     record = evidence[int(candidate.evidence_id[1:])-1]
-    return (not candidate.hits, LEVELS.index(candidate.assessment.quality),
+    return (not candidate.hits, candidate.method == "SEMANTIC", LEVELS.index(candidate.assessment.quality),
             record.section not in ("projects", "experience", "certifications", "education"),
             -candidate.similarity, candidate.evidence_id)
 
@@ -21,7 +43,8 @@ def candidates_for(member, req, records, scores, config):
     for index, (record, score) in enumerate(zip(records, scores, strict=True), 1):
         hits = find_terms(member, record.evidence, record.section)
         semantic = float(score) >= config.hybrid_min_similarity
-        if not hits and not semantic:
+        related = None if hits else related_context(member, record)
+        if not hits and not semantic and not related:
             continue
         method = "SEMANTIC"
         explanation = "Cosine similarity passed the retrieval threshold."
@@ -30,7 +53,21 @@ def candidates_for(member, req, records, scores, config):
             method = "HYBRID" if semantic else lexical
             explanation = f"{lexical.title()} wording found" + (
                 " and semantic threshold met." if semantic else " below semantic threshold.")
-        assessment = assess(record, hits[0] if hits else None, req.category)
+        compatibility = [h for h in hits if re.match(r"[- \u2010\u2011]compatible\b",record.evidence[h.end:],re.I)]
+        if compatibility:
+            hits = [h for h in hits if h not in compatibility]
+        if compatibility and not hits:
+            method = "RELATED"
+            explanation = "Compatibility reference only."
+            assessment = EvidenceAssessment("INSUFFICIENT","COMPATIBILITY",
+                                            "A compatible product does not establish native experience.")
+        elif related:
+            method = "RELATED"
+            explanation = f"Related project or work context via {related}."
+            assessment = EvidenceAssessment("INSUFFICIENT","RELATED_CONTEXT",
+                                            "Inspect the source. Related technology cannot verify this requirement.")
+        else:
+            assessment = assess(record, hits[0] if hits else None, req.category)
         if any(assess(record, h, req.category).quality != assessment.quality for h in hits[1:]):
             assessment = EvidenceAssessment("INSUFFICIENT", "MIXED", "Repeated mentions differ in scope.")
         candidates.append(EvidenceCandidate(f"E{index}", method, float(score), hits, assessment, explanation))

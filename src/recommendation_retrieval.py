@@ -67,7 +67,7 @@ def evidence_for(result, row, members):
         primary = [c for m in row.members if m.text == member for c in m.candidates if c.hits]
         existing = {c.evidence_id for c in primary}
         sweep = candidates_for(member, req, records, [-1.] * len(records), cfg)
-        hits = primary + [c for c in sweep if c.evidence_id not in existing]
+        hits = primary + [c for c in sweep if c.evidence_id not in existing and (c.hits or c.assessment.reason == "COMPATIBILITY")]
         qualities = {h.assessment.quality for h in hits}
         conflict |= any(h.assessment.reason == "MIXED" for h in hits) or (
             "NEGATED" in qualities and bool(qualities - {"NEGATED", "INSUFFICIENT"}))
