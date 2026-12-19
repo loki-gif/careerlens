@@ -177,6 +177,7 @@ class Groq:
                     try:
                         error = json.loads(response.read(16384))["error"]
                         if error.get("code") in ("json_validate_failed", "invalid_json_schema"):
+                            event["schema_error"] = error["code"]
                             raise RejectedResponse("Provider schema rejected")
                     except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
                         pass

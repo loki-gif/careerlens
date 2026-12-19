@@ -2,7 +2,75 @@
 
 18–19 December 2026 · master · starting revision 701552f
 
-## Decision
+## Live recovery after bcb8c68
+
+The user ran the original synthetic evaluation in a credentialed PowerShell session. The tables below this update describe the earlier offline phase. **Local NLP remains recommended.** The new results cover four development jobs, no holdout jobs and just one successful external response. Only two of the four hybrid jobs sent a request.
+
+| Case selection | Local F1 | Hybrid F1 | Dynamic F1 |
+|---|---:|---:|---:|
+| All four hybrid attempts, including the partial job, 45 expected groups | 94.25% | 95.45% | Unavailable |
+| Three completed hybrid jobs, 40 expected groups | 96.20% | 97.50% | Unavailable |
+| Data analyst, the sole shared attempt across all modes, four expected groups | 85.71% | 100% | 0% after execution failure |
+| Completed in all three modes | — | — | — |
+
+The complete three-way intersection is empty. A failed dynamic request contributes four false negatives on the shared attempt. Its precision is undefined because it returned zero predictions. The completed hybrid subset includes the two DevOps jobs processed entirely locally. The partial data engineer job kept its three correct local groups out of five expected. No partial or failed case was counted as completed.
+
+Across all four attempts, local returned 41 correct groups out of 42 predictions and hybrid returned 42 out of 43. Precision went from 97.62% to 97.67%, recall from 91.11% to 93.33%, F1 increased by 1.20 percentage points. The accepted MosaicLens proposal added one true positive, no false positives and removed one false negative. All 42 local records survived. The two errors yielded no proposals. This small result cannot establish a general benefit.
+
+### Diagnosis
+
+* hybrid/02 got HTTP 200 and finish stop in 1,680 ms. Usage was 862 prompt and 1,018 completion tokens. Being near the 1,024 limit does not show that the failed calls were truncated.
+* hybrid/03 submitted lines 5 and 7 (PostGIS and StreamQuarry). HTTP 400 after 1,645 ms produced PROVIDER_SCHEMA_REJECTED and PARTIAL_EXTRACTION. Local groups survived fallback.
+* dynamic/02 submitted lines 1–7. HTTP 400 after 1,647 ms produced the same code and FAILED. Neither failed response recorded token usage or a finish reason. Total **reported** usage was 1,880 tokens. No recorded 429, timeout, authentication failure, local row rejection or length finish explains these failures.
+* The original HTTP handler mapped both json_validate_failed and invalid_json_schema to one exception. The saved data cannot distinguish those subtypes or establish the underlying cause. New diagnostics preserve only these allowlisted codes in schema_error. The schema, prompts, token ceilings and grounding checks remain unchanged.
+* The budget was a ceiling. The original loop broke on a newly partial case and always broke on a failed case at smoke index 2, including when read from disk. The latter prevented normal dynamic resumption. A second hybrid invocation alone could have skipped its saved partial case. The parent ledger shows three reservations and no pending transport.
+
+### Current continuation commands
+
+Use scripts.recover811 for this run. The previous live811 commands below are historical. The new driver verifies the frozen dataset, original ledger and reviewed code changes, then binds all original JSON hashes and its own hash to a separate ledger. It inherits three used reservations and the previous request time. Never run the old writer in parallel or reuse the remaining allowance in a second directory. No credential was available in Codex's process or Windows user or machine scopes. Enter the credential only in the masked prompt of the local session.
+
+```powershell
+Set-Location 'C:\Users\redba\OneDrive\Desktop\CareerLens'
+.\.venv\Scripts\Activate.ps1
+$env:HF_HUB_OFFLINE='1'
+python -m scripts.recover811
+function Invoke-CareerLensRecovery {
+    param([ValidateSet('hybrid','dynamic')][string]$Mode,
+          [ValidateRange(4,32)][int]$Budget, [switch]$Probe)
+    $secret = Read-Host 'Groq API key' -AsSecureString
+    try {
+        $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', $secret).Password
+        $env:GROQ_MODEL='openai/gpt-oss-20b'
+        $env:CAREERLENS_LIVE='1'
+        $options = @('--permission','synthetic-jobs','--mode',$Mode,'--budget',"$Budget")
+        if ($Probe) { $options += '--retry-only' }
+        python -m scripts.recover811 @options
+        if ($LASTEXITCODE) { throw 'Check recovery diagnostics before continuing' }
+    } finally {
+        Remove-Item Env:GROQ_API_KEY -ErrorAction SilentlyContinue
+        $env:CAREERLENS_LIVE='0'
+        $secret.Dispose()
+    }
+}
+Invoke-CareerLensRecovery -Mode hybrid -Budget 4 -Probe
+```
+
+Inspect outputs/phase811/continuation811/hybrid/03.json before the other probe. Check extraction.diagnostics and status after each command. A returned process exit code alone does not indicate complete extraction.
+
+```powershell
+Invoke-CareerLensRecovery -Mode dynamic -Budget 5 -Probe
+# Review dynamic/02.json before widening.
+Invoke-CareerLensRecovery -Mode hybrid -Budget 16
+# Review the hybrid results before allocating the remaining quota.
+Invoke-CareerLensRecovery -Mode dynamic -Budget 32
+python -m scripts.recover811
+```
+
+The probes retry only the two previously unsuccessful requests once each. Subsequent passes skip every saved result, including an unsuccessful retry. A new partial or failed case pauses the loop. After reviewing an isolated failure, rerun that mode's wider command to advance. Stop for configuration, quota or persistent errors. An invalid_json_schema response or lost local records blocks widening. An unresolved reservation requires manual inspection. Caps are cumulative across modes. The long dynamic job is scheduled last. The remaining 29 reservations may not cover every chunk.
+
+The original outputs/phase811/live directory remains unchanged. The new continuation811/comparison.json separates original and latest results, paired completion and failure-aware intersections, per-case statuses and split-specific three-way metrics. Original failures remain visible even if a probe succeeds. Running the driver without arguments only refreshes the offline comparison. The continuation has been verified offline and with controlled transport. Authenticated continuation is pending.
+
+## Original offline decision
 
 Prefer **Local NLP** for routine use. Curated remains the backward-compatible default. Local group quality improved in both synthetic splits. Hybrid without permission produced identical groups. Real Groq enrichment remains **pending credentials**. The authorized smoke stopped before transport. The expected model is openai/gpt-oss-20b, whose account availability could not be verified. No measured provider uplift, rejection rate, latency or cost is available. No live requests, tokens, retries, timeouts or rate-limit events occurred. These zeros describe non-execution.
 
@@ -146,7 +214,7 @@ python -m scripts.browser73 --mode nlp --phase811
 python -m scripts.report811
 ```
 
-## Secure live continuation
+## Historical initial live instructions at bcb8c68 — superseded for this run
 
 The December 19 check found no nonempty GROQ_API_KEY in the process, Windows user or machine environment. The provider reads the process environment directly and does not load .env. The configured model or default matched the expected identifier. No authentication request reached Groq. The saved ledger had zero reservations and no pending case.
 

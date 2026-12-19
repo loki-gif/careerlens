@@ -2,7 +2,7 @@
 
 ## Phase 8.1.1 | Hybrid validation and reliability
 
-Prefer **Local NLP** for private processing. The compatibility default remains curated. On 15 development jobs local F1 reached 91.02% and on six new synthetic holdout jobs it reached 86.27%. Live Groq benefit is pending credentials. [Results and reproduction](docs/PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).
+Prefer **Local NLP** for private processing. The compatibility default remains curated. On 15 development jobs local F1 reached 91.02% and on six new synthetic holdout jobs it reached 86.27%. The initial live hybrid run recovered one extra group, with one partial case and a failed dynamic smoke. [Results and bounded recovery](docs/PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).
 
 Run `python -m scripts.evaluate811 freeze` and `python -m scripts.evaluate811 current` for the current benchmark. Use checkpoint 701552f in a separate checkout to reproduce the older Phase 8.1 commands below. Frozen historical results are tied to the original code.
 

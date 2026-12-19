@@ -2,7 +2,7 @@
 
 ## Phase 8.1.1 validation
 
-Use the [current evaluation procedure](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md) for synthetic comparisons. scripts.live811 requires explicit live enablement and synthetic-job permission. It shares one persistent 32-request maximum across both modes. The smoke reserves at most one attempt. Only exact single-technology proposals with technical or tool categories can enrich a local job. Descriptive multiword terms stay local for review. Processing a job gives no authorization to process resume context.
+Use [scripts.recover811 for the existing run](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md#current-continuation-commands). The separate continuation inherits three reservations and shares one 32-request maximum across both modes. Keep the original run unchanged. Only exact single-technology proposals with technical or tool categories can enrich a local job. Descriptive multiword terms stay local for review. Processing a job gives no authorization to process resume context.
 
 Start with Local NLP. Curated stays the compatibility default. Dynamic AI and Auto retain their existing external extraction semantics. Hybrid NLP + AI runs local first. An authorized request can still make zero provider calls.
 

@@ -243,7 +243,7 @@ def process(lines, provider, meta, validate, budget):
                     last = RateLimited("Groq rate limit")
                     meta.deferrals += 1
                     info["quota_stop"] = True
-                for key in ("finish","status"):
+                for key in ("finish","status","schema_error"):
                     if key in events[-1]:
                         info["http" if key=="status" else key] = events[-1][key]
             info.update(status=status, ms=round((monotonic()-tick)*1000,2), attempts=len(events))
