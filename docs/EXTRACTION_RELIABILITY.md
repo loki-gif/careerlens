@@ -1,5 +1,9 @@
 # Extraction reliability
 
+## Phase 8.3 | Local reliability
+
+See the [local scope definitions](REAL_WORLD_REQUIREMENT_INTERPRETATION_GUIDE.md). Processed lines, inspected statements, merged groups and assessment coverage use different denominators. Review unrecognized parents and partial coordination before interpreting alignment.
+
 ## Phase 8.1.1
 
 Flat degree alternatives preserve complete specializations. Direct action-object duties retain task wording. Multiword unknowns remain review-only. Enrichment rejects non-single and qualification proposals before merging and appends new IDs after accepted local groups. Legacy lexical audits still flag some approved aliases. Exact spans and lexical support are reported separately. [Frozen results](PHASE_08_1_1_LIVE_HYBRID_VALIDATION_REPORT.md).

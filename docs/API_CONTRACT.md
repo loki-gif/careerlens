@@ -1,5 +1,9 @@
 # CareerLens local API v1
 
+## Phase 8.3 | Local reliability
+
+Wire shapes are unchanged. Local statement decisions continue to use accepted, review or excluded. A review reason starting with `partial:` indicates retained requirements with unresolved context. Mention identifiers prefixed `phrase:` are local rule identifiers. A candidate method of `RELATED` has no direct lexical hits and carries insufficient evidence. Review and recommendation authorization remain revision-bound.
+
 ## Phase 8.2 review
 
 All paths below are relative to /api/v1. GET analyses/{analysis_id} and its export now include review with current items, machine originals, listed sources, dismissed offsets and up to 20 revision summaries. Results, alignment and metadata.requirement_count cover active items. metadata.extraction records the initial extraction. Original decoded job text is retained in the same temporary entry for exact validation. Only listed slices are selectable.

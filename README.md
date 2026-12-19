@@ -1,5 +1,9 @@
 # CareerLens
 
+## Phase 8.3 | Local reliability
+
+Prefer **Local NLP** to inspect generic competencies, named alternatives, priority and uncertain statements offline. Review related evidence separately from direct claims. See the [Phase 8.3 measurements](docs/PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md), [job interpretation](docs/REAL_WORLD_REQUIREMENT_INTERPRETATION_GUIDE.md), [document parsing](docs/RESUME_PARSING_AND_NORMALIZATION_GUIDE.md) and [retrieval](docs/EVIDENCE_RETRIEVAL_AND_RELATED_CONCEPTS_GUIDE.md). The 40-job suite uses synthetic descriptions and one supplied development job. Live Groq remains deferred.
+
 ## Phase 8.2 | Review and recalculate
 
 Open **Review requirements** after analysis. Check sources, correct priorities or groups, and explicitly apply a draft. Each revision reuses the same resume evidence. An alignment change can reflect a change to the job scope alone. Old advice and preview permission expire on apply. The original extraction remains available in the review and JSON export.

@@ -1,5 +1,9 @@
 # Skill taxonomy 1.0.0
 
+## Phase 8.3 | Local reliability
+
+The frozen 383 concepts and 62 aliases are unchanged. The offline verification script rebuilds into outputs/phase83/taxonomy from the pinned local O*NET CSV and supplement. The English phrase rules in src/competencies.py are separately authored recognizers. They reuse known identities or supply a phrase identifier, without amending source records or licensing. User edits never expand the index.
+
 A taxonomy groups names, spellings and relationships. A training dataset supplies examples from which a model learns. CareerLens uses the taxonomy for lookup, with no training step. Matching a job term never adds resume evidence.
 
 ## Source selection

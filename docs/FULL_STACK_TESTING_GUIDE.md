@@ -1,5 +1,9 @@
 # Local full-stack verification
 
+## Phase 8.3 | Local reliability
+
+Run `python -m scripts.browser73 --mode nlp --phase83` in the offline environment. It uses an isolated loopback server pair with provider transport disabled. See [Phase 8.3 verification](PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md#reproduction) for all commands. The historical comparison requires the original ignored baseline files.
+
 ## Phase 8.2
 
 Use the [offline verification commands](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md#reproduce) with cached MiniLM. The controlled Edge suite uses ports 8173 and 5273 and writes to outputs/phase82. The --phase82 switch requires --mode nlp. It disables external transport. Do not resume the deferred Phase 8.1.1 Groq suite.

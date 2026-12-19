@@ -1,6 +1,8 @@
 # CareerLens status
 
-## Phase 8.3 | In progress
+## Phase 8.3 | Verified locally
+
+Current checkpoint series includes 654 offline passes with three skips, two cached MiniLM integration passes, 47 frontend passes, seven exact revision comparisons and 791 unchanged historical files. Canonical holdout F1 reached 100% on a small 16-job, single-author synthetic split. Independent external accuracy and broad layout robustness remain unverified. Next evaluate independent annotations and harder ranked retrieval pools. Phase 9 has not started.
 
 Baseline d791237, 618 offline passes, three skips, two cached integration passes, 47 frontend passes. Controlled Edge completed 12 scenarios. Local extraction, conservative related retrieval and seven revision replays verified. Five document fixtures reconstructed 45/45 expected claims. Frozen 24 development and 16 holdout jobs. See [checklist](PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md). Live Groq remains deferred.
 

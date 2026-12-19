@@ -1,5 +1,9 @@
 # Review job requirements
 
+## Phase 8.3 | Local reliability
+
+Follow **Inspect unresolved statements** from the overview. Expand **Unresolved requirements and decisions**. For partial statements check which members were already linked and add only missing obligations. For a non-exhaustive language choice inspect the source and correct the members if needed. Related technology evidence is inspectable context. Confirming a job term cannot verify candidate proficiency.
+
 Start the API and web app using the [local guide](FULL_STACK_TESTING_GUIDE.md). Submit the resume and job. Prefer **Local NLP** for private statement-level extraction. Review is optional.
 
 1. Open **Review requirements**. Filter by priority or search names and members. Expand **Original and source statements** to compare the machine interpretation with the current one. Machine methods identify the extraction path. The original is retained even after exclusion.

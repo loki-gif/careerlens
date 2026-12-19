@@ -1,5 +1,9 @@
 # How local requirement extraction works
 
+## Phase 8.3 | Local reliability
+
+[Local phrase interpretation](REAL_WORLD_REQUIREMENT_INTERPRETATION_GUIDE.md) adds action-object and inflection patterns after contextual taxonomy lookup. A recognized purpose clause can retain its source without becoming an additional obligation. Review reasons with `partial:` preserve the known portion and flag remaining work.
+
 Natural language processing (NLP) turns text into structures a program can inspect. A rule-based extractor applies explicit patterns. Deterministic here means the same input, taxonomy and rules give the same local groups and decisions. Timing and provider behavior can vary.
 
 Tokenization cuts text into units such as words and punctuation. [spaCy PhraseMatcher](https://spacy.io/usage/rule-based-matching) can match token sequences with a blank language pipeline. A pretrained parser could supply parts of speech and dependency relations with extra models, installation and memory. This implementation uses the standard library, first splitting source statements and then matching boundary-delimited phrases directly. This preserves punctuation in C++, C#, .NET and Node.js, avoids a second offset map and requires no spaCy install. The existing pretrained MiniLM already maps text to vectors for evidence retrieval. No retraining is needed to run it.
