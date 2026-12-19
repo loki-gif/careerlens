@@ -1,5 +1,9 @@
 # CareerLens status
 
+## Phase 8.3 | In progress
+
+Baseline d791237, 618 offline passes, three skips, two cached integration passes, 47 frontend passes. Frozen 24 development and 16 holdout jobs. See [checklist](PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md). Live Groq remains deferred.
+
 ## Phase 8.2 | Verified locally, 19 December 2026
 
 Review API, atomic recalculation and revision-bound previews verified with 70 API tests and one skip. React review passed 47 unit tests and all eleven controlled Edge scenarios. Seven synthetic revisions exactly matched clean recalculation. Full regressions passed with 618 offline Python tests, three skips, two separate cached integrations and 713 unchanged historical files. Keep Local NLP recommended. Next work should evaluate review usability with independent tasks. No later phase started. See the [checklist](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md). Remaining Phase 8.1.1 live Groq evaluation is deferred by decision, including the continuation below.

@@ -1,0 +1,214 @@
+# Application support
+### Key Skills & Requirements
+- Excellent knowledge of SQL and a deep understanding of data models. ~ R SQL:Excellent / R data modeling:deep understanding
+- Hands-on experience in analysing application and system log files. ~ R log analysis:Hands-on
+- Experience working with command-line tools. ~ R command-line tools
+- Knowledge of at least one scripting language such as Python, Perl, PHP, or Bash. ~ R Python|Perl|PHP|Bash
+- Experience working with ticketing systems, preferably Jira. ~ R ticketing systems / P Jira
+- Proficiency in spreadsheets and standard office productivity tools. ~ R spreadsheets&office productivity tools:Proficiency
+- Basic knowledge of Java programming would be an added advantage. ~ P Java:Basic
+- Experience working with code repositories is a plus. ~ P code repositories
+- Exposure to Kafka and Cassandra would be highly desirable. ~ P Kafka&Apache Cassandra:Exposure
+### Work Location & Interview Process
+- Location: Bangalore, Karnataka.
+- Work Arrangement: Hybrid – 2 to 3 days working from the office.
+- Interview Process: Face-to-face interview.
+- Candidates currently based in Bangalore or those willing to relocate to Bangalore are preferred. ~ P Candidates currently based in Bangalore or those willing to relocate to Bangalore are preferred
+# Technical support
+Essential skills:
+Troubleshooting network issues is essential. ~ R network troubleshooting
+Knowledge of command line tools. ~ R command-line tools
+Bonus skills
+Zendesk ~ P Zendesk
+# Junior DevOps
+Minimum qualifications
+Docker and Kubernetes ~ R Docker&Kubernetes
+Version control experience ~ R version control
+Python or Bash is a plus. ~ P Python|Bash
+# SRE
+What you will need
+Performance monitoring ~ R performance monitoring
+Incident investigation ~ R incident investigation
+Nice to have
+Prometheus ~ P Prometheus
+# Cloud support
+Technical requirements
+- AWS services such as ECS and Fargate ~ R AWS
+- Experience with log analysis ~ R log analysis
+- Network troubleshooting ~ R network troubleshooting
+# Data analyst
+Qualifications:
+Advanced spreadsheet proficiency ~ U spreadsheets:Advanced
+Experience with data modelling ~ U data modeling
+SQL is mandatory. ~ R SQL
+# Business analyst
+Key responsibilities
+Prepare reports for finance. ~ U Prepare reports for finance
+Stakeholder communication ~ U stakeholder communication
+Ideally Power BI ~ P Power BI
+# Data engineer
+Required qualifications
+Data transformation and SQL ~ R data transformation&SQL
+Experience with Apache Spark. ~ R Apache Spark
+Kafka would be beneficial. ~ P Kafka
+# Database administrator
+Must-have skills
+Database troubleshooting ~ R database troubleshooting
+PostgreSQL or MySQL ~ R PostgreSQL|MySQL
+Benefits
+We offer free lunches.
+# Backend developer
+Hiring now! Join a small product group.
+Required: Java and Spring ~ R Java&Spring
+Debugging is essential. ~ R debugging
+Redis preferred but not required. ~ P Redis
+# Frontend developer
+What we are looking for
+React or Vue.js ~ U React|Vue.js
+Software testing ~ U software testing
+Git is required. ~ R Git
+# Full stack
+Key Skills & Requirements:
+TypeScript and Node.js ~ R TypeScript&Node.js
+Code repositories ~ R code repositories
+Basic Docker would be an added advantage. ~ P Docker:Basic
+# QA engineer
+Responsibilities
+Test checkout flows. ~ U Test checkout flows
+Required:
+Software testing and debugging ~ R software testing&debugging
+Selenium is a plus. ~ P Selenium
+# Cybersecurity analyst
+Essential Skills
+System log analysis ~ R log analysis
+Incident investigation ~ R incident investigation
+Shift availability is mandatory. ~ R Shift availability is mandatory
+# Machine learning engineer
+Minimum qualifications:
+2 years of Python ~ R Python:2 years
+Statistical analysis ~ R statistical analysis
+Bonus skills:
+TensorFlow ~ P TensorFlow
+# AI engineer
+Technical Requirements
+Python and PyTorch ~ R Python&PyTorch
+Technical documentation ~ R technical documentation
+Vector databases preferred ~ P vector databases
+# IT service management
+Required
+Experience with issue tracking systems, preferably Jira. ~ R ticketing systems / P Jira
+Excellent stakeholder communication. ~ R stakeholder communication:Excellent
+Interview process
+Technical panel using Java.
+# Graduate software engineer
+Qualifications
+Degree in Computer Science or IT ~ U Computer Science|Information Technology
+At least one programming language such as Java or Python ~ R Java|Python
+# Support operations
+Required: SQL ~ R SQL
+Experience with ticketing systems ~ U ticketing systems
+Work arrangement: Hybrid
+Interview process: Python quiz
+# Observability engineer
+Technical requirements
+- Analysing system logs ~ R log analysis
+- Performance monitoring ~ R performance monitoring
+Grafana is advantageous. ~ P Grafana
+# Data reporting
+Must have
+Office productivity tools ~ R office productivity tools
+Proficiency in spreadsheets ~ R spreadsheets:Proficiency
+No Python required.
+# Release engineer
+**Required Qualifications**
+Source code repositories ~ R code repositories
+GitHub Actions or Jenkins ~ R GitHub Actions|Jenkins
+Candidates must possess Linux skills. ~ R Linux
+# On-call engineer
+Responsibilities:
+Investigate production incidents. ~ U Investigate production incidents
+Required
+Troubleshoot database issues ~ R database troubleshooting
+Additional advantages
+Bash ~ P Bash
+# Integration specialist
+Preferred qualifications
+Exposure to Kafka and Cassandra ~ P Kafka&Apache Cassandra:Exposure
+Command-line proficiency is essential. ~ R command-line tools:proficiency
+About the company
+Our platform uses SQL.
+=== HOLDOUT ===
+# Service desk
+We are hiring for a weekend rota.
+Minimum qualifications:
+Experience using ticketing software, preferably ServiceNow. ~ R ticketing systems / P ServiceNow
+Ability to troubleshoot network issues. ~ R network troubleshooting
+# Platform reliability
+### What You Will Need:
+* Investigating incidents ~ R incident investigation
+* Shell scripting ~ R shell scripting
+* AWS or Azure ~ R AWS|Azure
+# Analytics consultant
+Qualifications
+Experience with data models and statistical analysis. ~ U data modeling&statistical analysis
+Advanced Excel is preferred. ~ P Excel:Advanced
+# Cloud operations
+Essential skills
+Hands-on experience analyzing application logs. ~ R log analysis:Hands-on
+Cloud platforms such as GCP and AWS ~ R cloud platforms
+# Integration developer
+Looking for a curious builder.
+Must have: Python or PHP ~ R Python|PHP
+Familiarity with source code repositories would be beneficial. ~ P code repositories:Familiarity
+# Quality specialist
+Technical requirements:
+Experience in software testing. ~ R software testing
+Debugging and technical documentation. ~ R debugging&technical documentation
+Work location: Remote
+# Junior data engineer
+Key skills and requirements
+- Data modelling ~ R data modeling
+- Data transformation ~ R data transformation
+- Experience with SQL and dbt ~ R SQL&dbt
+# Graduate
+What we are looking for:
+A degree in Computer Science ~ U Computer Science
+Knowledge of at least one scripting language such as Bash or Perl ~ R Bash|Perl
+# Production analyst
+Applicants must demonstrate spreadsheet skills. ~ R spreadsheets
+Exposure to Jira is a plus. ~ P Jira:Exposure
+Benefits: free coffee
+# Web developer
+Required:
+React and TypeScript ~ R React&TypeScript
+Experience with version control systems ~ R version control
+Ideally Docker ~ P Docker
+# Infrastructure specialist
+Nice to have
+Performance monitoring and log analysis ~ P performance monitoring&log analysis
+Kubernetes is mandatory. ~ R Kubernetes
+# Security operations
+Responsibilities:
+Monitor access requests. ~ U Monitor access requests
+Minimum qualifications
+Command line interface experience ~ R command-line tools
+Incident investigation ~ R incident investigation
+# Storefront engineer
+Must-have skills:
+Java or Kotlin ~ R Java|Kotlin
+Experience with code repositories is highly desirable. ~ P code repositories
+Interview process: Java assessment
+# Reporting developer
+Required qualifications:
+SQL and spreadsheets ~ R SQL&spreadsheets
+Stakeholder communication would be an added advantage. ~ P stakeholder communication
+# Database engineer
+PostgreSQL is required. MySQL is preferred. ~ R PostgreSQL / P MySQL
+Database troubleshooting is essential. ~ R database troubleshooting
+Applicants must be willing to relocate. ~ R Applicants must be willing to relocate
+# ML platform
+Minimum Qualifications
+Professional experience with Python. ~ R Python:Professional experience
+Experience with PyTorch or TensorFlow. ~ R PyTorch|TensorFlow
+Additional advantages:
+Statistical analysis ~ P statistical analysis
