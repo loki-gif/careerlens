@@ -1,5 +1,9 @@
 # Local full-stack verification
 
+## Phase 10 | Reports and browser
+
+Follow the [offline verification sequence](PHASE_10_UI_UX_AND_REPORT_EXPORT_REPORT.md#reproduction). Use the expiry run before the full after run. Preserve the before captures and the original local history manifest. The comparison requires those ignored artifacts.
+
 ## Phase 9 | Roadmaps
 
 Run the [offline checklist and commands](PHASE_09_PERSONALIZED_LEARNING_ROADMAP_REPORT.md). The dedicated Edge suite is python -m scripts.browser73 --mode nlp --phase9. It uses cached MiniLM, an isolated local Vite port and controlled provider boundaries. Check outputs/phase9/reports/nlp-browser.json, screenshots and calls.log. Do not run previous benchmark entry points against their original output roots. Use scripts.evaluate9 to replay earlier checks in isolation.

@@ -1,5 +1,11 @@
 # CareerLens
 
+## Phase 10 | Review and download
+
+Start with local analysis, check coverage and review requirements before sharing. Choose **Alignment PDF** or generate a **Learning Roadmap** and download its PDF. Evidence, source excerpts, recommendation details and study notes are opt-in. Reports remain on your device. Update the API environment with `python -m pip install -r requirements-api.txt`.
+
+[Walkthrough](docs/USER_WORKFLOW_GUIDE.md) · [PDF options](docs/PDF_REPORT_GENERATION_GUIDE.md) · [Design](docs/CAREERLENS_DESIGN_SYSTEM.md) · [Results and commands](docs/PHASE_10_UI_UX_AND_REPORT_EXPORT_REPORT.md)
+
 ## Phase 9 | Learning Roadmap
 
 Run an analysis, optionally review requirements, then open **Learning Roadmap** and select **Generate roadmap**. Choose weekly capacity, duration, focus and optional project work. All exercises are local. Progress is self-reported and separate from alignment. Export the plan before revision or expiry (default 15 minutes).

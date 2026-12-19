@@ -1,5 +1,9 @@
 # CareerLens local API v1
 
+## Phase 10 | Binary downloads
+
+POST `/api/v1/analyses/{analysis_id}/reports/alignment` and `/api/v1/analyses/{analysis_id}/reports/roadmap` return application/pdf attachments. Pass the matching analysis_id, revision and optional disclosure flags. Roadmap also requires the current plan identity and version. See [request examples and failures](PDF_REPORT_GENERATION_GUIDE.md) and [OpenAPI](openapi.json). Existing JSON exports remain available.
+
 ## Phase 9 | Temporary roadmap
 
 Under /api/v1/analyses/{analysis_id}/roadmap the following operations return a RoadmapView. All responses follow the existing no-store and loopback rules. The JSON export is separate from analysis export.

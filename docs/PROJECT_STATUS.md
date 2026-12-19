@@ -1,5 +1,9 @@
 # CareerLens status
 
+## Phase 10 | Verified locally
+
+[Interface and reports](PHASE_10_UI_UX_AND_REPORT_EXPORT_REPORT.md) adds review and evidence filters, scope guidance, weekly capacity and two revision-checked PDF downloads. Verified 713 offline Python tests with three skips, two cached integrations, 56 UI tests, 15 Edge scenarios, 20 clean current axe scans, 12 synthetic PDFs and 1,206 unchanged historical files. No live provider evaluation. Keep deployment, storage and accounts out of this checkpoint. Remaining checks include physical mobile devices, assistive technologies and broader font coverage.
+
 ## Phase 9 | Verified locally
 
 The [personalized learning roadmap](PHASE_09_PERSONALIZED_LEARNING_ROADMAP_REPORT.md) is available by explicit request. Its 34 local exercises and three project templates use career-roadmap/v1. Scoring, resume claims and recommendation consent remain separate. [User guide](ROADMAP_USER_GUIDE.md) · [Architecture and diagrams](LEARNING_ROADMAP_ARCHITECTURE.md) · [Catalog maintenance](LEARNING_KNOWLEDGE_BASE_GUIDE.md).

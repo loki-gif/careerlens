@@ -1,5 +1,7 @@
 # Learning Roadmap
 
+Select **Roadmap PDF** on the current plan. Exercises are included by default. Notes require permission each time. Save progress first. If you changed requirement scope, generate a current plan again. [Report options](PDF_REPORT_GENERATION_GUIDE.md)
+
 1. Run an analysis. Local NLP is sufficient. Open Review requirements to correct the job scope if needed. Export any previous plan before applying a revision.
 2. Choose Learning Roadmap in the analysis navigation. Opening this page only reads temporary state. Enter an optional target role label, a duration of 2, 4, 8 or 12 weeks and 1–20 whole hours per week. Choose your self-reported experience and exercises alone or an optional integration project.
 3. Expand Skill choices and alternatives. Select one preferred alternative per group. Already known moves an objective to review and can supply assumed background. Strengthen prioritizes practice and can request optional depth. Start from basics favors introductory work. Defer holds the path back. These are self-reports only. A fully supported group is skipped even if a preference is set.

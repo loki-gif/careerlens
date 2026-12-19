@@ -1,5 +1,7 @@
 # How CareerLens builds evidence-grounded recommendations
 
+Phase 10 [alignment downloads](PDF_REPORT_GENERATION_GUIDE.md) can include current validated or guidance-only suggestions with resolvable references. Details require opt-in. Export reads saved results without contacting a provider. Revision changes invalidate previous suggestions.
+
 ## Phase 8.2 | Current scope
 
 Every published revision clears advice and invalidates the signed preview even when confirmation leaves all matches unchanged. The backend selects local targets and builds the full context only upon request. An active job member is never a resume citation. Edited labels and members pass through the sensitive-context guard. Private review notes stay out of prompts. A new external request requires a new disclosure and explicit approval. See [revision boundaries](RECOMPUTATION_AND_REVISION_ARCHITECTURE.md).
