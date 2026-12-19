@@ -296,7 +296,7 @@ function Comparison({ before, after }: { before: Report; after: Report }) {
       </p>
       <p>
         Scope changes can change alignment. Resume evidence is unchanged.
-        Previous recommendations and previews are invalidated.
+        Previous recommendations and previews are invalidated. Regenerate any earlier roadmap.
       </p>
     </section>
   );
@@ -358,7 +358,7 @@ export default function Review({ a, review: r }: { a: Report; review: State }) {
           {r.active} active · {r.added} added · {r.excluded} excluded
         </h2>
         <p>
-          Confirm the job scope only. Drafts stay on this page until applied.
+          Confirm the job scope only. Review does not verify a candidate's skills. Drafts stay on this page until applied.
           Leaving discards them.
         </p>
         <div className="fields">
@@ -564,7 +564,7 @@ export default function Review({ a, review: r }: { a: Report; review: State }) {
                 {i.note}
               </p>
               <details>
-                <summary>Original and source statements</summary>
+                <summary>Original and source statements</summary><p>Compare the machine extraction with the active interpretation above.</p>
                 {i.original && (
                   <p>
                     {pretty(i.original.method)} · {describe(i.original)}
@@ -705,7 +705,7 @@ export default function Review({ a, review: r }: { a: Report; review: State }) {
               ),
           )}
           <p>
-            Applying clears prior advice and authorization. The resume stays
+            Export any current roadmap before applying. Applying clears prior advice and authorization. The resume stays
             unchanged.
           </p>
           {stale && (

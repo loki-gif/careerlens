@@ -58,13 +58,11 @@ export function Overview({ a }: Props) {
       qualities[m.evidence_quality] = (qualities[m.evidence_quality] || 0) + 1;
   return (
     <div className="grid gap-5">
-      <Scope a={a} />
       <section className="panel">
         <h2>Evidence alignment over {a.review?.revision ? "active" : "extracted"} job requirements</h2>
         <p>
-          Assessment coverage measures the weight of active groups we could
-          assess. Bounds are unresolved scoring scenarios, not statistical
-          confidence intervals.
+          Alignment measures documented support among the requirements we could assess.
+          Coverage shows how much of the total requirement weight that includes.
         </p>
         <div className="metrics" data-empty={empty}>
           {[
@@ -98,9 +96,9 @@ export function Overview({ a }: Props) {
           ))}
         </div>
         <p>
-          Alignment applies only to assessed requirements. Bounds include
-          unresolved groups. Missing documentation differs from a qualification
-          that could not be verified.
+          {empty ? "There is no assessable score for this scope. Review the requirements first." :
+          "The bounds show how the result could change if unresolved requirements receive zero or full credit."}
+          {" "}These are scoring scenarios, not confidence intervals or hiring probabilities. Extraction completeness is unknown.
         </p>
         <details>
           <summary>Scoring policy · {x.policy_version}</summary>
@@ -111,6 +109,25 @@ export function Overview({ a }: Props) {
           ))}
         </details>
       </section>
+      <section className="panel">
+        <h2>Where to focus</h2>
+        {["REQUIRED","PREFERRED","UNSPECIFIED"].map(priority=>{
+          const groups=x.contributions.filter(g=>g.priority===priority);
+          if(!groups.length)return null;
+          return <p key={priority}><b>{pretty(priority)}</b> · {groups.filter(g=>g.outcome==="SUPPORTED").length} supported of {groups.length} · {groups.filter(g=>g.outcome==="UNRESOLVED").length} unresolved</p>
+        })}
+        <div className="signal">
+          <div><h3>Documented strengths</h3>
+            {x.contributions.filter(g=>g.outcome==="SUPPORTED").slice(0,4).map(g=><Link key={g.requirement_ids[0]} to={req(a,g.requirement_ids[0])}>{g.text}</Link>)}
+            {!x.counts.SUPPORTED&&<p>No fully supported group yet. Check individual evidence.</p>}
+          </div>
+          <div><h3>Check these first</h3>
+          {x.gaps.filter(g=>g.category!=="ALTERNATIVE_SATISFIED").slice(0,3).map((g,i)=><Link key={i} to={req(a,g.requirement_id)}>{g.member||g.text} · {pretty(g.category)}</Link>)}
+          {!x.gaps.length&&<p>No review items returned.</p>}</div>
+        </div>
+        <Next a={a}/>
+      </section>
+      <Scope a={a} />
       {!empty && (
         <>
           <div className="grid md:grid-cols-2 gap-5">
@@ -156,6 +173,10 @@ export function Overview({ a }: Props) {
       )}
     </div>
   );
+}
+function Next({a}:Props) {
+  return <div className="actions10">{[["review","Check job scope"],["evidence","Inspect evidence"],["gaps","Explore gaps"],["recommendations","Get advice"],["roadmap","Plan practice"]].map(([key,label])=>
+    <Link key={key} to={route(a.analysis_id,key)}>{label}</Link>)}</div>
 }
 function req(a: Report, id: string) {
   return (
@@ -284,8 +305,11 @@ export function Requirements({ a }: Props) {
     [o, outcome] = useState(""),
     [q, quality] = useState(""),
     [s, status] = useState(""),
+    [category,setCategory]=useState(""),
+    [review,setReview]=useState(""),
     [order, sort] = useState("priority");
   const members = a.results.flatMap((r) => r.members ?? []);
+  const reviewed=(id:string)=>a.review?.items.find(i=>i.current.id===id)?.status??"UNREVIEWED";
   const rank = (r: S["RequirementResult"]) =>
     order === "priority"
       ? ["REQUIRED", "PREFERRED", "UNSPECIFIED"].indexOf(r.requirement.priority)
@@ -296,7 +320,8 @@ export function Requirements({ a }: Props) {
     .filter(
       ({ requirement: r, outcome, members: m = [] }) =>
         (!ref || ref === r.id) &&
-        r.text.toLowerCase().includes(text.toLowerCase()) &&
+        [r.text,...(r.skills??[])].join(" ").toLowerCase().includes(text.toLowerCase()) &&
+        (!category || category===r.category) && (!review || reviewed(r.id)===review) &&
         (!p || p === r.priority) &&
         (!o || o === outcome) &&
         (!q || m.some((v) => v.evidence_quality === q)) &&
@@ -343,11 +368,14 @@ export function Requirements({ a }: Props) {
           set={status}
           items={members.flatMap((m) => m.constraints.map((c) => c.status))}
         />
+        <Filter label="Category" items={a.results.map(x=>x.requirement.category)} value={category} set={setCategory}/>
+        <Filter label="Review status" items={a.results.map(x=>reviewed(x.requirement.id))} value={review} set={setReview}/>
         <select aria-label="Sort" onChange={(e) => sort(e.target.value)}>
           <option value="priority">Priority first</option>
           <option value="review">Review first</option>
         </select>
       </div>
+      <p role="status" className="mb-3">{rows.length} of {a.results.length} requirements</p>
       {!rows.length && <p>No matching requirements.</p>}
       {rows.map(({ requirement: r, outcome, members, explanation }) => {
         const score = a.alignment.contributions.find((v) =>
@@ -356,11 +384,12 @@ export function Requirements({ a }: Props) {
         return (
           <details className="panel mb-3" key={r.id} open={!!ref}>
             <summary>
-              {r.text} · {pretty(r.priority)}{" "}
-              <span className="tag">{pretty(outcome)}</span>
+              <b>{r.skills && r.skills.length>1?r.skills.join(r.relationship==="ANY_OF"?" OR ":" AND "):r.text}</b> · {pretty(r.priority)}{" "}
+              <span className="tag" data-state={outcome}>{pretty(outcome)}</span>
+              <small>{pretty(reviewed(r.id))}</small>
             </summary>
             <p>
-              {r.id} · {r.method} · {r.category==="OTHER"?"Eligibility or other · manual review":pretty(r.category)} ·{" "}
+              {r.id} · {r.text} · {r.method} · {r.category==="OTHER"?"Eligibility or other · manual review":pretty(r.category)} ·{" "}
               {r.relationship === "ANY_OF"
                 ? "Any one alternative"
                 : r.relationship === "ALL_OF"
@@ -415,6 +444,7 @@ export function Requirements({ a }: Props) {
   );
 }
 export function Evidence({ a }: Props) {
+  const [query,setQuery]=useState(""), [method,setMethod]=useState("");
   const [s, section] = useState(""),
     [t, type] = useState(""),
     [q, quality] = useState(""),
@@ -424,6 +454,7 @@ export function Evidence({ a }: Props) {
       m.candidates.map((c) => ({
         id: c.evidence_id,
         text: x.requirement.text,
+        method:c.method, similarity:c.similarity, constraints:m.constraints, member:m.text,
         ...c.assessment,
       })),
     ),
@@ -432,9 +463,10 @@ export function Evidence({ a }: Props) {
     ({ statement: v, evidence_id: id }) =>
       (!s || s === v.section) &&
       (!t || t === v.source_type) &&
-      ((!q && !r) ||
+      [id,v.evidence,v.source_title].join(" ").toLowerCase().includes(query.toLowerCase()) &&
+      ((!q && !r && !method) ||
         links.some(
-          (l) => l.id === id && (!q || q === l.quality) && (!r || r === l.text),
+          (l) => l.id === id && (!method||method===l.method) && (!q || q === l.quality) && (!r || r === l.text),
         )),
   );
   return (
@@ -443,6 +475,8 @@ export function Evidence({ a }: Props) {
         <Scope a={a} />
       </div>
       <div className="filters">
+        <input aria-label="Search evidence" placeholder="Search statements or projects" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <Filter label="Match method" items={links.map(l=>l.method)} value={method} set={setMethod}/>
         <Filter
           label="Section"
           items={a.evidence.map((v) => v.statement.section)}
@@ -468,6 +502,7 @@ export function Evidence({ a }: Props) {
           set={requirement}
         />
       </div>
+      <p role="status" className="mb-3">{rows.length} of {a.evidence.length} statements · Related tools and semantic similarity alone cannot establish practical use.</p>
       {!rows.length && <p>No matching evidence.</p>}
       {rows.map(({ statement, evidence_id: id }) => (
         <section className="panel mb-3" key={id}>
@@ -476,9 +511,11 @@ export function Evidence({ a }: Props) {
           {links
             .filter((l) => l.id === id)
             .map((l, i) => (
-              <p key={i}>
-                {l.text} · {pretty(l.quality)} · {l.explanation}
-              </p>
+              <details key={i} className="advanced">
+                <summary>{l.member} · {pretty(l.method)} · {pretty(l.quality)}</summary>
+                <p>{l.text} · {l.explanation}</p><Constraints list={l.constraints}/>
+                <small>Cosine similarity {l.similarity?.toFixed(3)} · retrieval signal only</small>
+              </details>
             ))}
         </section>
       ))}
@@ -492,9 +529,9 @@ export function Gaps({ a }: Props) {
   return (
     <>
       <p>
-        Backend review order. A gap describes the supplied documentation.
-        Potential alignment changes do not predict hiring outcomes.
+        A gap means the documents leave a question open. Check the evidence before deciding what to practice.
       </p>
+      <Next a={a}/>
       {!gaps.length && <p>No review gaps returned.</p>}
       {[...new Set(gaps.map((g) => g.priority + " · " + g.category))].map(
         (group) => (
@@ -505,10 +542,10 @@ export function Gaps({ a }: Props) {
               .map((g, i) => (
                 <article key={i}>
                   <Link to={req(a, g.requirement_id)}>
-                    {g.text} {g.member}
+                    {g.text} {g.member!==g.text && g.member}
                   </Link>
                   <p>
-                    {g.explanation} {g.action}
+                    {g.explanation} <b>{g.action}</b>
                   </p>
                   <Constraints list={g.constraints} />
                   <small>

@@ -305,13 +305,15 @@ function Planner({
                         {tasks.reduce((n, t) => n + t.hours, 0)} h planned
                       </strong>
                     </div>
+                    <meter aria-label={"Week "+week+" capacity"} max={plan.preferences.hours} value={tasks.reduce((n,t)=>n+t.hours,0)}/>
+                    <small>Weekly budget · {plan.preferences.hours} h</small>
                     {!tasks.length && <p>Open for review or catch-up.</p>}
                     {tasks.map((t) => {
                       const r = plan.resources.find(
                         (x) => x.id === t.milestone,
                       )!;
                       return (
-                        <details key={plan.id + t.id}>
+                        <details className={r.id==="portfolio"?"integration":""} key={plan.id + t.id}>
                           <summary>
                             {r.id === "portfolio" && <Flag size={16} />}{" "}
                             {r.title} · {t.hours} h · {pretty(t.status)}

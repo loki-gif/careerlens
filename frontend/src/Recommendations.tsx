@@ -208,7 +208,7 @@ export default function Recommendations({
       {!r ? (
         <p>
           Generate guidance to review suggested actions, sources and
-          limitations.
+          limitations. Check each citation before editing your resume.
         </p>
       ) : (
         <div key={r.generation_ms}>
@@ -233,7 +233,7 @@ export default function Recommendations({
                 </small>
                 <h2>{v.title}</h2>
                 <p>{v.explanation}</p>
-                <strong>{v.suggested_action}</strong>
+                <strong className="advice-step">{v.suggested_action}</strong>
                 {v.limitations.map((l) => (
                   <p key={l}>{l}</p>
                 ))}
