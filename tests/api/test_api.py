@@ -73,7 +73,9 @@ def test_health_config_docs(monkeypatch):
         assert config.json()["external_recommendations_configured"] and KEY not in config.text
         assert c.get("/docs").status_code == 200
         doc = c.get("/openapi.json").json()
-        assert len(doc["paths"]) == 16
+        assert len(doc["paths"]) == 18
+        for kind in ("alignment", "roadmap"):
+            assert A + "/{analysis_id}/reports/" + kind in doc["paths"]
         for suffix in ("", "/tasks/{task_id}", "/export"):
             assert A + "/{analysis_id}/roadmap" + suffix in doc["paths"]
         for suffix in ("", "/validate", "/revise"):

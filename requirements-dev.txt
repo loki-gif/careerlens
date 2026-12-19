@@ -1,2 +1,4 @@
 -r requirements-api.txt
 pytest>=8
+
+pypdfium2==5.15.2

@@ -1,5 +1,6 @@
 """One-process fixed TTL. Size accounting uses the serialized API representation."""
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from secrets import token_urlsafe
 from threading import RLock
 from time import monotonic
@@ -19,6 +20,7 @@ class Entry:
     size: int
     job: str
     plan: Plan | None = None
+    plan_date: str | None = None
 
 
 class Store:
@@ -78,7 +80,10 @@ class Store:
             if (not old and len(self.entries) >= self.settings.records) or used+size > self.settings.store_bytes:
                 raise Failure(503, "STORE_FULL", "Delete a retained analysis or reduce input size.", True)
             deadline = old.deadline if old else self.clock()+self.settings.ttl_seconds
-            self.entries[view.analysis_id] = Entry(result, view, deadline, size, job, plan)
+            created = old.plan_date if old else None
+            if plan and (not old or not old.plan or old.plan.id != plan.id):
+                created = datetime.now(timezone.utc).date().isoformat()
+            self.entries[view.analysis_id] = Entry(result, view, deadline, size, job, plan, created)
             if return_entry:
                 return self.entries[view.analysis_id]
         return view

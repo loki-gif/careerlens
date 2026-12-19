@@ -5,7 +5,7 @@
 - [x] Baseline c26042b on clean master, no remotes or tracked AGENTS.md. Hash 1,206 files, run regression and capture nine screens at five widths.
 - [x] Establish shared typography, navigation, input flow and visual hierarchy.
 - [x] Improve score interpretation, tracking, review, filters and actions.
-- [ ] Add local PDF generation with privacy and version checks.
+- [x] Add local PDF generation with privacy and version checks.
 - [ ] Connect both export workflows and verify content, pagination and failures.
 - [ ] Run regression, browser, accessibility and integrity checks. Publish guides.
 
