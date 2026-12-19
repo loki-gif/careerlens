@@ -1,5 +1,20 @@
 # CareerLens local API v1
 
+## Phase 9 | Temporary roadmap
+
+Under /api/v1/analyses/{analysis_id}/roadmap the following operations return a RoadmapView. All responses follow the existing no-store and loopback rules. The JSON export is separate from analysis export.
+
+| Method | Suffix | Behavior |
+|---|---|---|
+| GET | base | Current view or null plan. A stale plan returns stale=true without its content. |
+| POST | base | Explicit generation or replacement. Supply analysis_id, revision, plan_id, version from GET and preferences. First creation uses null plan_id and version 0. |
+| PATCH | /tasks/{task_id} | Same identity fields plus change containing status, studied (whole hours 0–999) and note (up to 400 characters). Save returns the new version. |
+| GET | /export | Supply plan_id, version and revision as query parameters. Downloads the current JSON view including notes. |
+
+Preferences include weeks, hours, level, format, role and choices keyed by active member text. See [generated schemas](openapi.json). POST also confirms preference changes. Unknown fields are rejected. Use the latest view for writes. A stale version, cross-analysis body or invalidated export returns 409. Missing tasks, deleted or expired analyses return 404. Invalid fields or scope return 422. The 16 KiB body limit applies to POST and PATCH. Size overflow returns 413 and store exhaustion returns 503. No write extends expiry.
+
+Deployment may tighten the defaults using CAREERLENS_ROADMAP_ plus WEEKS (12), HOURS (20), GOALS (48), TASKS (96), RESOURCES (48), NODES (128), NOTE (400), BYTES (512000). Values are positive integers. The hard bounds still apply. Oversized plans are rejected atomically. This single-user local API has no identity authentication. Keep analysis identifiers and downloaded files private.
+
 ## Phase 8.3 | Local reliability
 
 Wire shapes are unchanged. Local statement decisions continue to use accepted, review or excluded. A review reason starting with `partial:` indicates retained requirements with unresolved context. Mention identifiers prefixed `phrase:` are local rule identifiers. A candidate method of `RELATED` has no direct lexical hits and carries insufficient evidence. Review and recommendation authorization remain revision-bound.

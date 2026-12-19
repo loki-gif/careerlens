@@ -1,5 +1,13 @@
 # CareerLens status
 
+## Phase 9 | Verified locally
+
+The [personalized learning roadmap](PHASE_09_PERSONALIZED_LEARNING_ROADMAP_REPORT.md) is available by explicit request. Its 34 local exercises and three project templates use career-roadmap/v1. Scoring, resume claims and recommendation consent remain separate. [User guide](ROADMAP_USER_GUIDE.md) · [Architecture and diagrams](LEARNING_ROADMAP_ARCHITECTURE.md) · [Catalog maintenance](LEARNING_KNOWLEDGE_BASE_GUIDE.md).
+
+Final results include 701 offline Python passes with three skips, two cached MiniLM passes, 52 frontend passes, 12 Edge scenarios, six clean axe scans, ten synthetic plans, seven revision comparisons and 1,080 unchanged historical files. Run python -m scripts.verify9 to check the saved outputs without generating plans.
+
+**Limitations and pending work.** Plans are temporary and expire with the analysis. Export before revision or expiry. Skill coverage, workload estimates and learning outcomes need independent review. No long-term progress account, external course lookup or educational effectiveness claim. Live Groq remains deferred. Phase 10 has not started.
+
 ## Phase 8.3.1 | Local evidence corrections
 
 [Verification and limitations](PHASE_08_3_1_EVIDENCE_AND_PARSING_RELIABILITY_REPORT.md). 674 offline passes, three skips, two cached integrations, 47 UI tests, 13 Edge scenarios, seven recalculations and 945 unchanged historical outputs. The two-page fictional replay retained 12 groups and 13.6364% conditional alignment. The targeted holdout shares the development author's assumptions. Independent layouts, real typesetter output and additional competency paraphrases remain unverified. Groq stays deferred. Phase 9 has not started.

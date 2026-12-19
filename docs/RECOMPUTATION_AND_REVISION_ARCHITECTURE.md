@@ -1,5 +1,7 @@
 # Recalculation and revision architecture
 
+Phase 9 retains the previous roadmap inside the expiring analysis entry but exposes only a stale marker and concurrency metadata after a revision. See [progress and replacement rules](LEARNING_ROADMAP_ARCHITECTURE.md). Export before applying edits.
+
 ## Application workflow
 
 ```mermaid

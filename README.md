@@ -1,5 +1,11 @@
 # CareerLens
 
+## Phase 9 | Learning Roadmap
+
+Run an analysis, optionally review requirements, then open **Learning Roadmap** and select **Generate roadmap**. Choose weekly capacity, duration, focus and optional project work. All exercises are local. Progress is self-reported and separate from alignment. Export the plan before revision or expiry (default 15 minutes).
+
+[User guide](docs/ROADMAP_USER_GUIDE.md) · [Architecture](docs/LEARNING_ROADMAP_ARCHITECTURE.md) · [Catalog](docs/LEARNING_KNOWLEDGE_BASE_GUIDE.md) · [Evaluation](docs/PHASE_09_PERSONALIZED_LEARNING_ROADMAP_REPORT.md)
+
 ## Phase 8.3.1 | Evidence and PDF corrections
 
 See the [offline reliability report](docs/PHASE_08_3_1_EVIDENCE_AND_PARSING_RELIABILITY_REPORT.md) for the synthetic comparison and reproduction commands. Inspect the original activity behind a competency. A tool name alone leaves practical use unresolved. Reviewing the job description cannot verify a candidate's proficiency.

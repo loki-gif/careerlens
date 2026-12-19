@@ -1,5 +1,9 @@
 # Local full-stack verification
 
+## Phase 9 | Roadmaps
+
+Run the [offline checklist and commands](PHASE_09_PERSONALIZED_LEARNING_ROADMAP_REPORT.md). The dedicated Edge suite is python -m scripts.browser73 --mode nlp --phase9. It uses cached MiniLM, an isolated local Vite port and controlled provider boundaries. Check outputs/phase9/reports/nlp-browser.json, screenshots and calls.log. Do not run previous benchmark entry points against their original output roots. Use scripts.evaluate9 to replay earlier checks in isolation.
+
 ## Phase 8.3 | Local reliability
 
 Run `python -m scripts.browser73 --mode nlp --phase83` in the offline environment. It uses an isolated loopback server pair with provider transport disabled. See [Phase 8.3 verification](PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md#reproduction) for all commands. The historical comparison requires the original ignored baseline files.
