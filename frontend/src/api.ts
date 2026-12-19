@@ -75,6 +75,9 @@ async function request<T>(
         !Number.isFinite(data.max_job_chars))
     )
       throw invalid;
+    if (url.startsWith(root + "/taxonomy/search") &&
+        (!Array.isArray(data.items) || data.items.some((item:S["Suggestion"]) =>
+          !item?.label || !item.id || !Array.isArray(item.aliases)))) throw invalid;
     if (url.startsWith(root + "/analyses")) {
       if (typeof data.analysis_id !== "string" || !data.analysis_id)
         throw invalid;
@@ -83,7 +86,9 @@ async function request<T>(
         url.split("/")[4] !== encode(data.analysis_id)
       )
         throw invalid;
-      if (url.endsWith("/preview")) {
+      if (url.endsWith("/requirements/validate")) {
+        if (!Array.isArray(data.items) || !data.history?.length) throw invalid;
+      } else if (url.endsWith("/preview")) {
         if (!validPreview(data)) throw invalid;
       } else if (url.endsWith("/recommendations")) {
         if (!Array.isArray(data.recommendations) || !validAdvice(data))
@@ -127,7 +132,7 @@ async function request<T>(
     );
   }
 }
-const post = (body?: S["Generate"]) =>
+const post = (body?: S["Generate"] | S["Draft"]) =>
   body
     ? {
         method: "POST",
@@ -142,6 +147,12 @@ export type Input = {
   allow: boolean;
 };
 export const api = {
+  validate: (draft: S["Draft"], s: AbortSignal) =>
+    request<S["Review"]>(path(draft.analysis_id) + "/requirements/validate", s, post(draft)),
+  revise: (draft: S["Draft"], s: AbortSignal) =>
+    request<Report>(path(draft.analysis_id) + "/requirements/revise", s, post(draft)),
+  taxonomy: (q: string, s: AbortSignal) =>
+    request<S["Suggestions"]>(root + "/taxonomy/search?q=" + encode(q), s),
   health: (s?: AbortSignal) => request<S["Health"]>("/health", s),
   config: (s?: AbortSignal) =>
     request<S["Configuration"]>(root + "/configuration", s),

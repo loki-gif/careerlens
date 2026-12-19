@@ -10,7 +10,7 @@ export function Scope({ a }: { a: Report }) {
     (v) => v === "processed" || v === "local",
   ).length;
   const partial = e.status === "PARTIAL_EXTRACTION";
-  const limited = e.inadequate || a.alignment.assessable_alignment == null;
+  const limited = (!a.review?.revision && e.inadequate) || a.alignment.assessable_alignment == null;
   const warnings = [
     ...new Set([
       ...a.metadata.warnings,
@@ -22,7 +22,7 @@ export function Scope({ a }: { a: Report }) {
     <section className={"panel scope " + (partial || limited ? "review" : "")}>
       <h2>
         {limited
-          ? "Insufficient extracted requirements for a meaningful overall assessment."
+          ? a.review?.revision ? "No assessable alignment in the active scope." : "Insufficient extracted requirements for a meaningful overall assessment."
           : partial
             ? "Partial extraction · review before using this report"
             : e.method === "curated"
@@ -30,9 +30,10 @@ export function Scope({ a }: { a: Report }) {
               : "Review extraction scope"}
       </h2>
       <p>
-        <strong>{a.results.length} extracted requirements</strong> ·{" "}
+        <strong>{a.results.length} {a.review?.revision ? "active" : "extracted"} requirements</strong> ·{" "}
         {e.requested_mode} requested · {e.method} used
       </p>
+      {!!a.review?.revision && <p>Extraction diagnostics refer to the original job. Review decisions and active sources are available under Review requirements.</p>}
       {e.local && (
         <details>
           <summary>Local NLP · {e.local.version} · {e.local.detected} mentions · {e.local.local_groups} local groups · {e.local.enriched} AI additions</summary>
@@ -54,7 +55,7 @@ export function Scope({ a }: { a: Report }) {
       )}
       {limited && (
         <p>
-          This result reflects only the extracted requirements. It does not
+          This result reflects only the active requirements. It does not
           establish that your resume is unsuitable for this job.
         </p>
       )}

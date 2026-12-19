@@ -163,7 +163,7 @@ const find = (s: string | RegExp) => screen.findByText(s);
 const button = (name: string) => screen.getByRole("button", { name });
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole("button", { name }));
-const change = (name: string, value: string) =>
+const change = (name: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(name), { target: { value } });
 const upload = (name: string, file = "demo.txt", size = 2) =>
   fireEvent.change(screen.getByLabelText(name), {
@@ -527,4 +527,93 @@ it("hides empty charts and keeps submitted evidence accessible", async () => {
   start("overview");
   await find(/Insufficient extracted/);
   expect(screen.queryByText("Coverage by priority")).toBeNull();
+});
+
+const source = {start:0,end:12,text:"SQL required",priority:"REQUIRED"};
+function reviewing(status="UNREVIEWED") {
+  const current = {...report.results[0].requirement,relationship:"SINGLE",skills:["SQL"],
+    method:"local_taxonomy",category:"TECHNICAL_SKILL",sources:[source]};
+  const review = {analysis_id:"demo",revision:0,active:1,added:0,excluded:0,dismissed:[],
+    sources:[source],items:[{original:current,current,status,grounding:"machine"}],history:[]};
+  const local = {version:"1",conflicts:[],enrichment:"disabled",statements:[{
+    source,decision:"review",examples:[],unknown:["SlateOrbit"],mentions:[],reason:"Unknown",plan:"local",line:1}]};
+  const a = {...report,review,metadata:{...report.metadata,extraction:{...report.metadata.extraction,method:"local",local}}};
+  const next={...review,revision:1,history:[{number:1,created:"2026-01-01",changes:["Confirm r1"]}]};
+  server.use(http.get(id,()=>json(a)),http.post(id+"/requirements/validate",()=>json(next)),
+    http.post(id+"/requirements/revise",async()=>{
+      await delay(180);
+      return json({...a,review:next,alignment:{...report.alignment,gaps:[],assessable_alignment:1}});
+    }));
+  start("review");
+}
+it("shows original sources and requires explicit apply after preview", async()=>{
+  reviewing();
+  fireEvent.click(await find("Original and source statements"));
+  expect(screen.getByText("SQL required",{selector:"details[open] > blockquote"})).toBeTruthy();
+  await click("Confirm");
+  await find(/Draft changes/);
+  expect(screen.queryByText("Apply changes")).toBeNull();
+  await click("Review changes");
+  await find("Check proposed revision");
+  await click("Apply changes");
+  await find(/Recalculating/);
+  await find("Revision applied");
+  await find(/70%.*100%/);
+  await find(/Removed from gaps.*SQL/);
+  await find(/previews are invalidated/);
+});
+it("edits group fields and discards a draft without submitting",async()=>{
+  reviewing();
+  await click("Edit");
+  change("Display label","SQL or Python");
+  fireEvent.change(screen.getByRole("combobox",{name:"Relationship"}),{target:{value:"ANY_OF"}});
+  fireEvent.change(screen.getByRole("combobox",{name:"Priority"}),{target:{value:"PREFERRED"}});
+  change(/Skills or qualifications/,"SQL\nPython");
+  await click("Save draft");
+  await find(/SQL or Python.*Preferred.*Any of/);
+  await click("Discard changes");
+  expect(screen.queryByText(/Draft changes/)).toBeNull();
+});
+it("offers local taxonomy and accepts custom interpretations",async()=>{
+  reviewing();
+  server.use(http.get(root+"/taxonomy/search",()=>json({items:[
+    {id:"p",label:"PostgreSQL",category:"TOOL_OR_PLATFORM",aliases:["Postgres"]}]})));
+  await click("Add requirement");
+  fireEvent.click(await find("Find a canonical skill"));
+  change("Search local taxonomy","Postgres");
+  await click("Find skills");
+  await click("PostgreSQL · Tool or platform Postgres");
+  expect((screen.getByLabelText("Display label") as HTMLInputElement).value).toBe("PostgreSQL");
+  await click("Save draft");
+  await find(/Add.*PostgreSQL/);
+  fireEvent.click(await find("Unresolved requirements and decisions"));
+  await click("Use SlateOrbit");
+  await click("Save draft");
+  await find(/Add.*SlateOrbit.*SQL required/);
+});
+it.each([["UNREVIEWED","Exclude"],["EXCLUDED","Restore"]])("draft status %s",async(status,action)=>{
+  reviewing(status);
+  await click(action);
+  await find("Pending · "+action);
+  await click("Undo");
+  expect(screen.queryByText(/Draft changes/)).toBeNull();
+});
+it.each(["INVALID_REVIEW","STALE_REVISION"])("retains draft after %s",async(code)=>{
+  reviewing();
+  server.use(http.post(id+"/requirements/validate",()=>fail(code,code==="INVALID_REVIEW"?422:409)));
+  await click("Confirm");
+  await click("Review changes");
+  await find(new RegExp(code));
+  await find(/Draft changes/);
+  expect(screen.queryByText("Apply changes")).toBeNull();
+});
+it("closes review with Escape and restores keyboard focus",async()=>{
+  reviewing();
+  const edit=await screen.findByRole("button",{name:"Edit"});
+  edit.focus();
+  fireEvent.click(edit);
+  await screen.findByRole("dialog");
+  fireEvent.keyDown(document,{key:"Escape"});
+  await waitFor(()=>expect(document.activeElement).toBe(edit));
+  expect(screen.queryByText(/Draft changes/)).toBeNull();
 });

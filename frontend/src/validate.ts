@@ -46,6 +46,15 @@ export function validReport(a: Report) {
     x = a.alignment;
   if (
     !id(a.analysis_id) ||
+    (a.review != null && (
+      a.review.analysis_id !== a.analysis_id ||
+      !Number.isInteger(a.review.revision) ||
+      !Array.isArray(a.review.history) || !Array.isArray(a.review.sources) ||
+      !Array.isArray(a.review.dismissed) || !Array.isArray(a.review.items) ||
+      !a.review.items.every(i=>id(i.current?.id) && text(i.current.text) &&
+          Array.isArray(i.current.sources) && Array.isArray(i.current.skills)) ||
+      a.review.active !== a.results.length
+    )) ||
     !e ||
     !["dynamic", "curated", "local", "hybrid"].includes(e.method) ||
     (["local", "hybrid"].includes(e.method) && !e.local) ||
@@ -127,6 +136,7 @@ export function validReport(a: Report) {
     ) &&
     (a.recommendations == null ||
       (a.recommendations.analysis_id === a.analysis_id &&
+        (!a.review || a.recommendations.revision === a.review.revision) &&
         validAdvice(a.recommendations)))
   );
 }

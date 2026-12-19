@@ -2,7 +2,7 @@
 
 ## Phase 8.2 | In progress
 
-Review API, atomic recalculation and revision-bound previews verified with 70 API tests and one skip. See the [checklist](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md). Remaining Phase 8.1.1 live Groq evaluation is deferred by decision, including the continuation below.
+Review API, atomic recalculation and revision-bound previews verified with 70 API tests and one skip. React review passed 47 unit tests and all eleven controlled Edge scenarios. Seven revisions matched clean recalculation. See the [checklist](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md). Remaining Phase 8.1.1 live Groq evaluation is deferred by decision, including the continuation below.
 
 ## Phase 8.1.1 | 18 December 2026
 

@@ -60,9 +60,9 @@ export function Overview({ a }: Props) {
     <div className="grid gap-5">
       <Scope a={a} />
       <section className="panel">
-        <h2>Evidence alignment over extracted job requirements</h2>
+        <h2>Evidence alignment over {a.review?.revision ? "active" : "extracted"} job requirements</h2>
         <p>
-          Assessment coverage measures the weight of extracted groups we could
+          Assessment coverage measures the weight of active groups we could
           assess. Bounds are unresolved scoring scenarios, not statistical
           confidence intervals.
         </p>
@@ -384,7 +384,7 @@ export function Requirements({ a }: Props) {
                         s.text,
                     )
                     .join("\n")
-                : r.source_text}
+                : r.source_text || (r.method?.startsWith("user_") ? "User specified without a job source" : "")}
             </blockquote>
             <p>
               {explanation} {r.limitation} {score?.limitation}

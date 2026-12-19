@@ -154,7 +154,7 @@ export default function Recommendations({
         if (report.analysis_id !== id) return;
         client.cancelQueries({ queryKey: ["private", id] });
         client.setQueryData<Report>(["private", id], (old) =>
-          old ? { ...old, recommendations: report } : undefined,
+          old && old.review?.revision === report.revision ? { ...old, recommendations: report } : old,
         );
       },
       failed,

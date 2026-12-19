@@ -8,7 +8,8 @@ import {
 } from "node:fs";
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
-const out = mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const reviewSuite = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "82";
+const out = reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -290,7 +291,99 @@ for (const channel of mode === "local"
       assert.ok((await fetch("http://127.0.0.1:" + port + "/health")).ok);
       log("health", performance.now() - t);
     }
-    if (mode === "nlp") {
+    if (reviewSuite) {
+      page.setDefaultTimeout(15000);
+      const open = async () => page.getByRole("link",{name:"Review requirements",exact:true}).click();
+      const apply = async a => {
+        await button("Review changes").click();
+        const pending=response(path(a)+"/requirements/revise");
+        await button("Apply changes").click();
+        const res=await pending;
+        assert.equal(res.status(),200);
+        const next=await res.json(), start=performance.now();
+        await text("Revision applied").waitFor();
+        await page.getByText(new RegExp("Revision "+next.review.revision+"$")).first().waitFor();
+        log("revision render",performance.now()-start);
+        assert.deepEqual(next.evidence,a.evidence);
+        return next;
+      };
+      for (const name of ["short","devops","analyst","advice"]) {
+        stage=name;
+        const analyst=name==="analyst";
+        await form(analyst?{name:"analyst.txt",mimeType:"text/plain",buffer:Buffer.from("Projects\nMetrics\n- Built Tableau dashboards for sales teams.")}:name==="advice"?"lab.txt":"group.txt",
+          analyst?"Required:\nTableau and Power BI":name==="advice"?"Required:\nPython\nSQL":name+".txt");
+        await page.getByLabel("Extraction mode").selectOption("local");
+        const a=await submit();
+        let token;
+        if(name==="advice"){
+          const pending=response(path(a)+"/recommendations/preview");
+          await advice(a);
+          token=(await (await pending).json()).preview_token;
+        }
+        await open();
+        if(name==="short"){
+          await button("Confirm").focus();
+          await page.keyboard.press("Enter");
+          const b=await apply(a);
+          assert.deepEqual(b.alignment,a.alignment);
+          check("1 keyboard confirmation preserves alignment");
+          await shot("review");
+          await page.setViewportSize({width:375,height:812});
+          await button("Add requirement").click();
+          await page.getByLabel("Display label").fill("ZetaLoom");
+          await page.getByLabel(/Skills or qualifications/).fill("ZetaLoom");
+          await page.getByRole("dialog").getByRole("combobox",{name:"Priority"}).selectOption("REQUIRED");
+          await button("Save draft").click();
+          const d=await apply(b);
+          assert.ok(d.alignment.gaps.some(g=>g.text.includes("ZetaLoom")));
+          check("4 and 11 mobile addition creates new gap");
+          await page.getByLabel("Search requirements").fill("ZetaLoom");
+          await button("Exclude").click();
+          const e=await apply(d);
+          assert.deepEqual(e.alignment,b.alignment);
+          check("5 exclusion restores scope");
+          await button("Restore").click();
+          assert.deepEqual((await apply(e)).alignment,d.alignment);
+          check("6 restoration recovers original gap");
+          await page.setViewportSize({width:1440,height:940});
+        }else if(name==="advice"){
+          await button("Exclude").click();
+          const b=await apply(a);
+          assert.equal(b.recommendations,null);
+          check("7 local guidance cleared");
+          const post=(suffix,body)=>fetch(path(a)+suffix,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+          assert.equal((await post("/recommendations",{mode:"rag",allow_external_resume_context:true,preview_token:token})).status,409);
+          check("8 stale approval blocked");
+          assert.equal((await post("/requirements/revise",{analysis_id:a.analysis_id,expected_revision:0,changes:[{action:"confirm",target:a.results[0].requirement.id}]})).status,409);
+          check("9 stale writer rejected");
+        }else{
+          if(!analyst)await page.getByLabel("Search requirements").fill("Argo");
+          await button("Edit").click();
+          if(analyst){
+            assert.equal(a.results[0].requirement.relationship,"ALL_OF");
+            await page.getByRole("dialog").getByRole("combobox",{name:"Relationship"}).selectOption("ANY_OF");
+            await page.getByLabel("Display label").fill("Tableau or Power BI");
+            await shot("editor");
+          }else await page.getByRole("dialog").getByRole("combobox",{name:"Priority"}).selectOption("PREFERRED");
+          await button("Save draft").click();
+          const b=await apply(a);
+          if(analyst){
+            assert.equal(b.results[0].requirement.relationship,"ANY_OF");
+            assert.equal(b.results[0].outcome,"SUPPORTED");
+            check("3 alternative supported by Tableau");
+            await shot("comparison");
+          }else{
+            assert.notDeepEqual(a.alignment,b.alignment);
+            assert.notDeepEqual(a.alignment.gaps,b.alignment.gaps);
+            check("2 long DevOps correction and gap comparison");
+          }
+        }
+        await remove(a);
+        assert.equal((await fetch(path(a)+"/requirements")).status,404);
+      }
+      check("10 deletion removes review history");
+      assert.equal(calls("job")+calls("rag"),0);
+    } else if (mode === "nlp") {
       for (const key of ["short","devops","analytics","review","approved"]) {
         stage = key;
         const hybrid = ["review","approved"].includes(key);
@@ -527,7 +620,8 @@ for (const channel of mode === "local"
       await page.screenshot({
         path: out + "screenshots/failure-" + channel + ".png",
       });
-      await context.tracing.stop({ path: out + "traces/" + channel + ".zip" });
+      if (reviewSuite) await context.tracing.stop();
+      else await context.tracing.stop({ path: out + "traces/" + channel + ".zip" });
     }
   } finally {
     for (const key of active)

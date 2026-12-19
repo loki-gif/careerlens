@@ -20,10 +20,12 @@ import { api, client, Problem, type S } from "./api";
 import { Dialog, Message, useTask } from "./ui";
 import New from "./New";
 import { Overview, Requirements, Evidence, Gaps } from "./Views";
+import Review from "./Review";
 import Recommendations from "./Recommendations";
 const pages = [
   ["overview", "Overview", LayoutDashboard],
   ["requirements", "Requirements", ListChecks],
+  ["review", "Review requirements", ScanSearch],
   ["evidence", "Evidence explorer", Files],
   ["gaps", "Gap analysis", ChartNoAxesColumn],
   ["recommendations", "Recommendations", Lightbulb],
@@ -223,6 +225,7 @@ export default function App() {
                   <p>
                     {filename?.id === id && filename.name + " · "}
                     {a.metadata.extraction?.method} extraction
+                    {a.review && " · Revision " + a.review.revision}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -250,20 +253,22 @@ export default function App() {
                 Expires {c.ttl_seconds / 60} min after creation. Export before
                 expiry. Downloads stay on your device.
               </p>
-              {page === "requirements" ? (
+              {page === "review" ? (
+                a.review ? <Review a={a} review={a.review} /> : <p>Review unavailable on this backend.</p>
+              ) : page === "requirements" ? (
                 <Requirements a={a} />
               ) : page === "evidence" ? (
                 <Evidence a={a} />
               ) : page === "gaps" ? (
                 <Gaps a={a} />
               ) : page === "recommendations" ? (
-                <Recommendations
+                <Recommendations key={a.review?.revision}
                   a={a}
                   c={c}
                   expired={() => reset("Analysis expired. Start again.")}
                 />
               ) : (
-                <Overview a={a} />
+                <>{a.review && <Link className="review-link" to={route(id,"review")}>Review requirements and correct scope</Link>}<Overview a={a} /></>
               )}
               {confirm && (
                 <Dialog title="Delete analysis?" close={() => ask(false)}>

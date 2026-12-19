@@ -644,3 +644,16 @@ pre {
   background: #f5f2eb;
   color: #614717;
 }
+.review-work, .editor { display:grid; gap:16px; }
+.review-link { display:inline-block; color:#065f58; text-decoration:underline; margin-bottom:18px; }
+.review-work article { padding-block:20px; border-top:1px solid var(--line); }
+.review-work article h3 { font-weight:670; font-size:17px; }
+.review-work article strong { color:#065f58; font-size:14px; }
+.review-work summary,.editor summary { color:#065f58; font-weight:600; margin-block:12px; }
+.review-work .draft { border-left:4px solid var(--teal); background:#f0fbf9; }
+.review-work .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:14px; margin-block:12px; }
+.fields label,.editor label { display:grid; gap:6px; font-weight:600; }
+.editor input,.editor select,.fields input,.fields select { width:100%; }
+.editor textarea { min-height:76px; height:86px; }
+.editor details button { margin:6px 6px 0 0; }
