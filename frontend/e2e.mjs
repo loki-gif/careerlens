@@ -9,8 +9,9 @@ import {
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
 const reviewSuite = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "82";
-const generalization = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83";
-const out = generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const correction = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "831";
+const generalization = correction || (mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83");
+const out = correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -319,6 +320,14 @@ for (const channel of mode === "local"
       assert.equal(a.results.find(g=>g.requirement.category==="OTHER").outcome,"NOT_ASSESSABLE");
       await page.getByText(/Eligibility or other/).first().waitFor({state:"attached"});
       check("10 administrative uncertainty");
+      if (correction) {
+        assert.ok(a.evidence.some(e=>e.statement.source_title==="Orbit Relay"));
+        assert.ok(a.evidence.some(e=>e.statement.evidence.includes("Data Manipulation")));
+        await page.getByText(/Reviewing the requirement does not confirm/).first().waitFor({state:"attached"});
+        assert.match(req("Java").members[0].explanation,/No affirmative/);
+        assert.match(req("SQL").members[0].explanation,/Skill evidence/);
+        check("13 qualification distinctions and project identity");
+      }
       await remove(a);
       stage="long";
       await form("group.txt","devops.txt");

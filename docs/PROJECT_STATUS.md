@@ -1,5 +1,9 @@
 # CareerLens status
 
+## Phase 8.3.1 | Local evidence corrections
+
+[Verification and limitations](PHASE_08_3_1_EVIDENCE_AND_PARSING_RELIABILITY_REPORT.md). 674 offline passes, three skips, two cached integrations, 47 UI tests, 13 Edge scenarios, seven recalculations and 945 unchanged historical outputs. The two-page fictional replay retained 12 groups and 13.6364% conditional alignment. The targeted holdout shares the development author's assumptions. Independent layouts, real typesetter output and additional competency paraphrases remain unverified. Groq stays deferred. Phase 9 has not started.
+
 ## Phase 8.3 | Verified locally
 
 Current checkpoint series includes 654 offline passes with three skips, two cached MiniLM integration passes, 47 frontend passes, seven exact revision comparisons and 791 unchanged historical files. Canonical holdout F1 reached 100% on a small 16-job, single-author synthetic split. Independent external accuracy and broad layout robustness remain unverified. Next evaluate independent annotations and harder ranked retrieval pools. Phase 9 has not started.

@@ -172,7 +172,10 @@ def launch(args):
         from src.evaluate_documents import write_file
         write_file(FIXTURES/"wrapped.pdf",RAW)
         (FIXTURES/"support.txt").write_text(next(jobs("development"))[1],encoding="utf8")
-        env["CAREERLENS_BROWSER_SUITE"]="83"
+        env["CAREERLENS_BROWSER_SUITE"]="831" if args.phase831 else "83"
+        if args.phase831:
+            from .evaluate831 import document
+            document(FIXTURES/"wrapped.pdf")
     elif args.phase82:
         env["CAREERLENS_BROWSER_SUITE"]="82"
     elif args.phase811:
@@ -189,7 +192,7 @@ def launch(args):
     with ExitStack() as stack:
         for label,command,cwd,endpoint in [
             ("backend",[sys.executable,"-m","scripts.browser73",*sys.argv[1:],"--serve"],".",env["VITE_API_URL"]+"/health"),
-            ("frontend",["node","node_modules/vite/bin/vite.js","--port",str(args.web),"--host",HOST],"frontend",f"http://{HOST}:{args.web}")]:
+            ("frontend",["node","node_modules/vite/bin/vite.js","--port",str(args.web),"--host",HOST,*(["--bypass-lock"] if args.phase831 else [])],"frontend",f"http://{HOST}:{args.web}")]:
             start=perf_counter()
             log=stack.enter_context((OUT/"reports"/(args.mode+"-"+label+".log")).open("w"))
             proc=subprocess.Popen(command,cwd=cwd,env=env,stdout=log,stderr=log,
@@ -238,7 +241,9 @@ if __name__=="__main__":
     parser.add_argument("--phase811", action="store_true")
     parser.add_argument("--phase82", action="store_true")
     parser.add_argument("--phase83",action="store_true")
+    parser.add_argument("--phase831",action="store_true")
     args=parser.parse_args()
+    args.phase83 |= args.phase831
     if args.phase83 and (args.mode!="nlp" or args.phase82 or args.phase811):
         parser.error("Phase 8.3 is offline only")
     if args.phase82 and (args.mode!="nlp" or args.phase811):
@@ -246,7 +251,7 @@ if __name__=="__main__":
     if args.phase811 and args.mode!="nlp":
         parser.error("Phase 8.1.1 browser tests are controlled only")
     if args.mode=="nlp":
-        OUT=Path("outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
+        OUT=Path("outputs/phase831" if args.phase831 else "outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
         FIXTURES=OUT/"fixtures"
     if args.mode=="live" and not args.serve and not args.report_only:
         if any((OUT/"live"/name).exists() for name in

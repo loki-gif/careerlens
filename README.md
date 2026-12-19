@@ -1,5 +1,9 @@
 # CareerLens
 
+## Phase 8.3.1 | Evidence and PDF corrections
+
+See the [offline reliability report](docs/PHASE_08_3_1_EVIDENCE_AND_PARSING_RELIABILITY_REPORT.md) for the synthetic comparison and reproduction commands. Inspect the original activity behind a competency. A tool name alone leaves practical use unresolved. Reviewing the job description cannot verify a candidate's proficiency.
+
 ## Phase 8.3 | Local reliability
 
 Prefer **Local NLP** to inspect generic competencies, named alternatives, priority and uncertain statements offline. Review related evidence separately from direct claims. See the [Phase 8.3 measurements](docs/PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md), [job interpretation](docs/REAL_WORLD_REQUIREMENT_INTERPRETATION_GUIDE.md), [document parsing](docs/RESUME_PARSING_AND_NORMALIZATION_GUIDE.md) and [retrieval](docs/EVIDENCE_RETRIEVAL_AND_RELATED_CONCEPTS_GUIDE.md). The 40-job suite uses synthetic descriptions and one supplied development job. Live Groq remains deferred.
