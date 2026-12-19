@@ -15,6 +15,15 @@ def months(match):
     return count if match["unit"].lower().startswith("month") else count * 12
 
 
+def below_level(target, text, hit):
+    # Only an isolated self-rating. Never rank training, goals or ambiguous adjectives.
+    ranks = {"beginner": 0, "basic": 0, "intermediate": 1, "advanced": 2, "expert": 3}
+    rating = text[:hit.start].strip().casefold()
+    if (not text[hit.end:].strip(" .") and rating in ranks
+            and ranks[rating] < ranks.get(target.casefold(), -1)):
+        return rating
+
+
 def check(req, member, candidates, evidence):
     constraints = []
     if req.duration:
@@ -39,6 +48,9 @@ def check(req, member, candidates, evidence):
                 else:
                     continue
                 result.observed = hit.text
+            elif (result.kind == "proficiency" and evidence[int(c.evidence_id[1:])-1].section == "skills"
+                  and (lower := below_level(req.proficiency, text, hit))):
+                result.status, result.observed = "BELOW", lower
             elif c.assessment.quality == "LEARNING_OR_FAMILIARITY":
                 continue
             elif result.kind == "duration":

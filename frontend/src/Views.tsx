@@ -193,6 +193,8 @@ function Constraints({ list }: { list: S["QualificationAssessment"][] }) {
     <p key={i}>
       {pretty(c.kind)} · {pretty(c.status)} · Required {c.required} · Observed{" "}
       {c.observed ?? "unknown"}
+      {c.status === "UNVERIFIED" && " · Reviewing the requirement does not confirm this qualification."}
+      {c.status === "BELOW" && " · The stated qualification is below the requested level."}
     </p>
   ));
 }

@@ -17,6 +17,9 @@ def _technical_context(term, match, text, section):
         return False
     if section == "skills" and re.fullmatch(r"(?:.*[,|:/]\s*)?", before):
         return True
+    if (section == "skills" and match.group() == "Go" and not after.strip()
+            and re.fullmatch(r"(?:beginner|basic|intermediate|advanced|expert)\s+", before, re.I)):
+        return True
     if match.group().islower():
         return False
     return bool(re.search(r"\b(?:in|using|with|programming|used|learned|learning|use)\s+$", before, re.I)

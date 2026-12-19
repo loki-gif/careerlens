@@ -43,6 +43,18 @@ def gaps_for(group, total):
         explanation, action = GUIDANCE.get(category, (
             "No supporting evidence retrieved from the supplied resume.",
             "Review relevant work and add evidence only if accurate."))
+        if member and category == "QUALIFICATION_UNVERIFIED":
+            if member.quality not in ("INSUFFICIENT", "NEGATED"):
+                explanation = "Skill evidence retrieved. " + explanation
+            elif {"RELATED_CONTEXT", "COMPATIBILITY"}.intersection(member.reasons):
+                explanation = "Related context only. " + explanation
+            else:
+                explanation = "No affirmative evidence retrieved. " + explanation
+        elif member and category.endswith("_EVIDENCE_GAP") and (
+                {"RELATED_CONTEXT", "COMPATIBILITY"}.intersection(member.reasons)):
+            explanation = "Related technology alone does not demonstrate the requested activity or native use."
+        elif member and category == "MANUAL_REVIEW" and "eligibility" in member.explanation:
+            explanation = "Administrative eligibility requires manual confirmation."
         scope = [member] if member else group.members
         return GapRecord(group.requirement_ids[0], group.text, group.priority, group.relationship,
                          member.text if member else None, category, explanation,

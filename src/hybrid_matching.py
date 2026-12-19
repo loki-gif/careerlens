@@ -11,10 +11,12 @@ NONE = "NO_EVIDENCE_RETRIEVED"
 UNKNOWN = "NOT_ASSESSABLE"
 
 
-# Directional retrieval aids only. No exact hits, proficiency or qualification credit.
+# Retrieval alone confers no credit. Only explicit activities below can support a competency.
 RELATED = {
     "sql": ("PostgreSQL", "Postgres", "MySQL"),
-    "code repositories": ("GitHub", "GitLab", "Bitbucket"),
+    "code repositories": ("GitHub", "GitLab", "Bitbucket", "Git"),
+    "relational database concepts": ("PostgreSQL", "MySQL"),
+    "database operations": ("SQL",),
     "version control": ("Git", "Subversion"),
     "performance monitoring": ("Prometheus", "Grafana"),
     "ticketing systems": ("Jira", "ServiceNow", "Zendesk"),
@@ -22,8 +24,29 @@ RELATED = {
 }
 
 
+# Whole personal action statements, deliberately narrower than co-occurrence.
+ACTIVITIES = {
+    "version control": r"used Git to (?:manage|create) branches and merge (?:code )?changes",
+    "code repositories": (r"(?:(?:created|maintained|created and maintained|collaborated on) "
+                          r"(?:source code |code )?(?:repositories|a repository) (?:on|via) (?:GitHub|GitLab|Bitbucket)"
+                          r"|(?:created|maintained|collaborated on) (?:GitHub|GitLab|Bitbucket) repositories)"),
+    "ticketing systems": r"(?:resolved|closed|triaged) (?:support )?tickets in (?:Jira|ServiceNow|Zendesk)",
+    "spreadsheets": r"(?:built|created|wrote) (?:Excel|Google Sheets) (?:formulas|pivot tables|spreadsheets)",
+    "performance monitoring": r"monitored (?:latency|throughput|response times) (?:using|with) (?:Grafana dashboards|Prometheus)",
+    "database operations": r"(?:updated|deleted|inserted) (?:database )?(?:rows|records) using SQL",
+    "relational database concepts": r"designed (?:PostgreSQL|MySQL) schemas with foreign keys",
+}
+
+
+def practical(member, record):
+    pattern = ACTIVITIES.get(member.casefold())
+    return (pattern and record.section in ("projects", "experience")
+            and re.fullmatch(rf"(?:I )?(?:{pattern})(?: for (?!practice\b|training\b|learning\b|coursework\b|demonstration\b)[a-z]+)?\.?",
+                             record.evidence.strip(), re.I))
+
+
 def related_context(member, record):
-    if record.section not in ("projects", "experience"):
+    if record.section not in ("projects", "experience", "skills"):
         return None
     for term in RELATED.get(member.casefold(), ()):
         if find_terms(term, record.evidence, record.section):
@@ -33,7 +56,7 @@ def related_context(member, record):
 
 def rank(candidate, evidence):
     record = evidence[int(candidate.evidence_id[1:])-1]
-    return (not candidate.hits, candidate.method == "SEMANTIC", LEVELS.index(candidate.assessment.quality),
+    return (not candidate.hits and candidate.method != "ACTIVITY", candidate.method == "SEMANTIC", LEVELS.index(candidate.assessment.quality),
             record.section not in ("projects", "experience", "certifications", "education"),
             -candidate.similarity, candidate.evidence_id)
 
@@ -61,9 +84,13 @@ def candidates_for(member, req, records, scores, config):
             explanation = "Compatibility reference only."
             assessment = EvidenceAssessment("INSUFFICIENT","COMPATIBILITY",
                                             "A compatible product does not establish native experience.")
+        elif (related or hits) and practical(member, record):
+            method = "ACTIVITY"
+            explanation = f"Explicit activity with {related or hits[0].text} supports the broader competency."
+            assessment = EvidenceAssessment("DEMONSTRATED", "APPLIED_ACTIVITY", explanation)
         elif related:
             method = "RELATED"
-            explanation = f"Related project or work context via {related}."
+            explanation = f"Related context via {related}."
             assessment = EvidenceAssessment("INSUFFICIENT","RELATED_CONTEXT",
                                             "Inspect the source. Related technology cannot verify this requirement.")
         else:
@@ -78,7 +105,8 @@ def member_result(member, req, records, scores, config):
     candidates = candidates_for(member, req, records, scores, config)
     constraints = check(req, member, candidates, records)
     quality = candidates[0].assessment.quality if candidates else "INSUFFICIENT"
-    positive = [c for c in candidates if c.hits and c.assessment.quality not in ("NEGATED", "INSUFFICIENT")]
+    positive = [c for c in candidates if (c.hits or c.method == "ACTIVITY") and c.assessment.quality not in ("NEGATED", "INSUFFICIENT")]
+    related_only = not positive and any(c.method == "RELATED" for c in candidates)
     denied = any(c.assessment.quality == "NEGATED" for c in candidates)
     if any(c.assessment.reason == "MIXED" for c in candidates):
         outcome, reason = UNKNOWN, "Review conflicting mentions within a statement."
@@ -87,7 +115,14 @@ def member_result(member, req, records, scores, config):
     elif req.category in REVIEW:
         outcome, reason = UNKNOWN, f"{req.category}: review the behavior and scope manually."
     elif any(q.status not in ("MET", "COMPLETED") for q in constraints):
-        outcome, reason = UNKNOWN, "An explicit qualification remains unresolved or falls short."
+        outcome = UNKNOWN
+        if any(q.status == "BELOW" for q in constraints):
+            reason = "A stated qualification falls below the requested minimum."
+        else:
+            reason = ("Skill evidence retrieved." if positive else
+                      "Related context only." if related_only else "No affirmative evidence retrieved.")
+            reason += " Unverified: " + ", ".join(q.kind for q in constraints
+                                                   if q.status not in ("MET", "COMPLETED")) + "."
     elif denied and positive:
         outcome, reason = UNKNOWN, "Positive and negative claims need reconciliation."
     elif req.category == "EXPERIENCE" and not req.duration:
@@ -96,6 +131,8 @@ def member_result(member, req, records, scores, config):
         outcome, reason = "SUPPORTED", "Direct application or explicit qualification claimed."
     elif positive:
         outcome, reason = "MENTION_ONLY", "Related mention without sufficient application evidence."
+    elif related_only:
+        outcome, reason = NONE, "Related context only. The tool reference does not establish the requested activity."
     else:
         outcome, reason = NONE, "No affirmative support retrieved under the current configuration."
     return MemberMatchResult(member, candidates, quality, constraints, outcome, reason)
