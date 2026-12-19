@@ -9,9 +9,10 @@ import {
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
 const reviewSuite = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "82";
+const roadmap = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "9";
 const correction = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "831";
 const generalization = correction || (mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83");
-const out = correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const out = roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -293,7 +294,106 @@ for (const channel of mode === "local"
       assert.ok((await fetch("http://127.0.0.1:" + port + "/health")).ok);
       log("health", performance.now() - t);
     }
-    if (generalization) {
+    if (roadmap) {
+      page.setDefaultTimeout(22000);
+      const open = async () => {
+        if (page.viewportSize().width < 500) await button("Open navigation").click();
+        await page.getByRole("link",{name:"Learning Roadmap",exact:true}).filter({visible:true}).first().click();
+      };
+      async function createPlan(a,regen=false) {
+        const pending=response(path(a)+"/roadmap");
+        const start=performance.now();
+        await button(regen?"Regenerate roadmap":"Generate roadmap").click();
+        const res=await pending;
+        assert.equal(res.status(),200);
+        log("plan",performance.now()-start);
+        await button("Export roadmap").waitFor();
+        return (await res.json()).plan;
+      }
+      async function setup(resume,job) {
+        await form(resume,job);
+        await page.getByLabel("Extraction mode").selectOption("local");
+        const a=await submit();
+        await open();
+        return a;
+      }
+      const support=await setup("wrapped.pdf","support.txt");
+      const first=await createPlan(support);
+      assert.equal(first.preferences.weeks,4);
+      assert.equal(first.preferences.hours,5);
+      assert.ok(first.tasks.some(t=>t.milestone==="ticket"));
+      check("1 support");
+      assert.ok(first.goals.some(g=>g.kind==="ADMINISTRATIVE_REVIEW"&&g.disposition==="review"));
+      check("10 eligibility");
+      await page.locator(".road-week summary").first().click();
+      await page.getByText(/CareerLens original exercise/).first().waitFor();
+      await shot("practice");
+      check("6 resources");
+      const complete=async a=>{
+        const url=path(a)+"/roadmap/tasks/T1";
+        const pending=response(url,"PATCH");
+        await page.locator(".road-week select").first().selectOption("COMPLETED");
+        await button("Save progress").click();
+        const v=await (await pending).json();
+        assert.equal(v.progress.completed,1);
+        await page.getByText(/1 session done/).waitFor();
+      };
+      await complete(support);
+      check("7 progress");
+      await page.getByRole("combobox",{name:"Duration"}).selectOption("8");
+      const longer=await createPlan(support,true);
+      assert.equal(longer.preferences.weeks,8);
+      check("8 regeneration");
+      const download=page.waitForEvent("download");
+      await button("Export roadmap").click();
+      assert.equal((await download).suggestedFilename(),"roadmap.json");
+      check("11 download");
+      await remove(support);
+
+      const dev=await setup("lab.txt","Required:\nDocker\nKubernetes\nPreferred:\nGrafana");
+      const devPlan=await createPlan(dev);
+      const keys=devPlan.resources.map(r=>r.id);
+      assert.ok(keys.includes("docker") && keys.indexOf("docker")<keys.indexOf("kube"));
+      check("2 prerequisites");
+      await page.getByRole("spinbutton",{name:"Hours per week"}).fill("1");
+      const short=await createPlan(dev,true);
+      assert.ok(short.goals.some(g=>g.disposition==="defer" && g.priority==="PREFERRED"));
+      check("5 deferral");
+      await remove(dev);
+
+      const data=await setup("wrapped.pdf","Required:\nSQL\nPython\nData engineering");
+      const engineering=await createPlan(data);
+      assert.ok(["Python","SQL"].every(k=>engineering.goals.some(g=>g.skill===k)));
+      check("3 data engineering");
+      await remove(data);
+
+      await page.setViewportSize({width:375,height:812});
+      const b=await setup("lab.txt","Required:\nPython or Java\nSQL and RiverBrick\nSpreadsheets");
+      const plan=await createPlan(b);
+      assert.ok(b.results.some(r=>r.requirement.relationship==="ANY_OF"&&r.outcome==="SUPPORTED"));
+      assert.ok(plan.goals.every(g=>!["Python","Java"].includes(g.skill)));
+      check("4 supported alternative");
+      await page.locator(".road-week summary").first().click();
+      await complete(b);
+      check("12 mobile");
+      await shot("tracked");
+      await text("Review requirements").click();
+      await page.locator("summary").filter({hasText:/Unresolved requirements/}).click();
+      await button("Use RiverBrick").click();
+      await button("Save draft").click();
+      await button("Review changes").click();
+      const revision=response(path(b)+"/requirements/revise");
+      await button("Apply changes").click();
+      assert.equal((await revision).status(),200);
+      await text("Revision applied").waitFor();
+      await open();
+      await page.getByText(/Roadmap outdated/).waitFor();
+      assert.equal(await button("Export roadmap").count(),0);
+      await shot("outdated");
+      check("9 stale plan");
+      await remove(b);
+      assert.equal(calls("job")+calls("rag"),0);
+    } else if (generalization) {
       page.setDefaultTimeout(18000);
       stage="support";
       await form("wrapped.pdf","support.txt");
@@ -702,7 +802,7 @@ for (const channel of mode === "local"
       await page.screenshot({
         path: out + "screenshots/failure-" + channel + ".png",
       });
-      if (reviewSuite || generalization) await context.tracing.stop();
+      if (reviewSuite || generalization || roadmap) await context.tracing.stop();
       else await context.tracing.stop({ path: out + "traces/" + channel + ".zip" });
     }
   } finally {

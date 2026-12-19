@@ -21,6 +21,8 @@ import { Dialog, Message, useTask } from "./ui";
 import New from "./New";
 import { Overview, Requirements, Evidence, Gaps } from "./Views";
 import Review from "./Review";
+import Roadmap from "./Roadmap";
+import { CalendarDays } from "lucide-react";
 import Recommendations from "./Recommendations";
 const pages = [
   ["overview", "Overview", LayoutDashboard],
@@ -29,6 +31,7 @@ const pages = [
   ["evidence", "Evidence explorer", Files],
   ["gaps", "Gap analysis", ChartNoAxesColumn],
   ["recommendations", "Recommendations", Lightbulb],
+  ["roadmap", "Learning Roadmap", CalendarDays],
 ] as const;
 export const route = (id: string, page = "overview") =>
   "/analysis/" + encodeURIComponent(id) + "/" + page;
@@ -253,7 +256,9 @@ export default function App() {
                 Expires {c.ttl_seconds / 60} min after creation. Export before
                 expiry. Downloads stay on your device.
               </p>
-              {page === "review" ? (
+              {page === "roadmap" ? (
+                <Roadmap key={a.review?.revision} a={a} />
+              ) : page === "review" ? (
                 a.review ? <Review a={a} review={a.review} /> : <p>Review unavailable on this backend.</p>
               ) : page === "requirements" ? (
                 <Requirements a={a} />

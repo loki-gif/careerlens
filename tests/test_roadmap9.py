@@ -55,3 +55,44 @@ def test_distinctions():
     assert p.resources[0].check and p.resources[0].deliverable
     with pytest.raises(ValueError):
         type(p).model_validate({**p.model_dump(), "resources":[]})
+
+def test_protect_core_from_optional_depth():
+    p = build("Excellent knowledge of SQL\nTicketing systems\nCommand-line tools", "Skills\nSQL", weeks=2, hours=5)
+    keys = {r.id for r in p.resources}
+    assert {"sql", "ticket", "cli"} <= keys and "queries" not in keys
+    assert any("extension deferred" in g.reason for g in p.goals)
+
+
+def test_manual_and_examples():
+    from scripts.evaluate83 import jobs
+    job = next(jobs("development"))[1]
+    result = analyze_texts("Skills\nPython", job, config=CONFIG, model=ZeroEncoder())
+    plan = generate(result, 0, Preferences(), "test")
+    manual, = [g for g in plan.goals if g.kind=="ADMINISTRATIVE_REVIEW"]
+    assert manual.disposition=="review"
+    assert all(not set(manual.requirements).intersection(t.requirements) for t in plan.tasks)
+    assert len({"Python","Perl","PHP","Bash"}.intersection(g.skill for g in plan.goals)) == 1
+    assert all(g.priority=="PREFERRED" for g in plan.goals if g.skill=="Jira")
+
+
+def test_certification_is_not_an_exercise():
+    from types import SimpleNamespace
+    from src.roadmap import classify
+    for category in ("CERTIFICATION","EDUCATION","EXPERIENCE"):
+        kind, _, review = classify(SimpleNamespace(category=category), None)
+        assert kind == "QUALIFICATION_UNVERIFIED" and review
+
+def test_do_not_replace_an_explicit_advanced_requirement_with_its_prerequisite():
+    p = build("Docker Compose", weeks=2, hours=2)
+    assert p.goals[0].lesson == "compose" and p.goals[0].disposition == "defer"
+    assert not p.tasks
+
+
+def test_required_exercises_beat_optional_project():
+    p = build("SQL and Python", weeks=2, hours=3)
+    assert {x.id for x in p.resources} == {"sql", "py"}
+
+def test_project_preference_before_optional_extras():
+    job = "Python and SQL\nPreferred:\nLog analysis"
+    assert build(job, weeks=2, hours=4).resources[-1].id == "portfolio"
+    assert build(job, weeks=2, hours=4, format="practice").resources[-1].id == "logs"

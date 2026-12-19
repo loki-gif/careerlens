@@ -66,7 +66,7 @@ class Store:
     def _put(self, result, view, old=None, job="", plan=None, return_entry=False):
         plan = plan or (old.plan if old else None)
         plan_size = len(plan.model_dump_json().encode()) if plan else 0
-        if plan_size > MAX_BYTES:
+        if plan_size > min(MAX_BYTES, self.settings.roadmap_bytes):
             raise Failure(413, "PLAN_LIMIT", "Reduce roadmap size or notes.")
         job = old.job if old else job
         size = len(view.model_dump_json().encode()) + len(job.encode()) + plan_size

@@ -617,3 +617,68 @@ it("closes review with Escape and restores keyboard focus",async()=>{
   await waitFor(()=>expect(document.activeElement).toBe(edit));
   expect(screen.queryByText(/Draft changes/)).toBeNull();
 });
+
+const planUrl = id + "/roadmap";
+const emptyPlan = {analysis_id:"demo", revision:0, version:0, plan_id:null, stale:false, plan:null, progress:null};
+function proposed(done=false){
+  return {...emptyPlan,plan_id:"p",plan:{
+    id:"p",revision:0,preferences:{weeks:4,hours:5,format:"project",level:"unsure",role:"",choices:{}},
+    goals:[{skill:"SQL",priority:"REQUIRED",kind:"LEARNING_GAP",disposition:"schedule",requirements:["r1"],evidence:[]}],
+    tasks:[{id:"T1",week:1,status:done?"COMPLETED":"NOT_STARTED",hours:2,studied:0,note:"",requirements:["r1"],milestone:"portfolio"}],
+    resources:[{id:"portfolio",title:"Practice project",requires:[],instructions:"Join the tables",check:"Compare counts",deliverable:"Query",provenance:"Local",cost:"Included"}]
+  },progress:{percent:done?100:0,completed:done?1:0,remaining:done?0:1,milestones:0,planned:2,studied:0}};
+}
+it("opens learning navigation, validates hours and schedules on explicit submission",async()=>{
+  const post=vi.fn();
+  server.use(http.get(planUrl,()=>json(emptyPlan)),http.post(planUrl,async({request})=>{
+    post(await request.json());return json(proposed());
+  }));
+  start("overview");
+  fireEvent.click(await screen.findByRole("link",{name:"Learning Roadmap"}));
+  await find("Plan your practice");
+  change("Hours per week","0");
+  expect(button("Generate roadmap").hasAttribute("disabled")).toBe(true);
+  change("Hours per week","5");
+  expect(post).not.toHaveBeenCalled();
+  await click("Generate roadmap");
+  await find("Week 1");
+  expect(post).toHaveBeenCalledWith(expect.objectContaining({preferences:expect.objectContaining({hours:5})}));
+  await find("Join the tables");
+  await find(/Prerequisites: None/);
+  await find(/Resource portfolio/);
+  change("Duration","8");
+  await click("Regenerate roadmap");
+  await waitFor(()=>expect(post).toHaveBeenCalledTimes(2));
+});
+it("saves self-reported task progress and offers export",async()=>{
+  server.use(http.get(planUrl,()=>json(proposed())),http.patch(planUrl+"/tasks/T1",()=>json(proposed(true))));
+  start("roadmap");
+  await find("Week 1");
+  fireEvent.click(screen.getByText(/Practice project/));
+  change("Status","COMPLETED");
+  await click("Save progress");
+  await find(/100% complete/);
+  const download=vi.spyOn(api,"exportPlan").mockResolvedValue();
+  button("Export roadmap").focus();
+  expect(document.activeElement).toBe(button("Export roadmap"));
+  await click("Export roadmap");
+  expect(download).toHaveBeenCalledOnce();
+});
+it("hides stale learning sessions",async()=>{
+  server.use(http.get(planUrl,()=>json({...emptyPlan,stale:true})));
+  start("roadmap");
+  await find(/Roadmap outdated/);
+  expect(screen.queryByText("Export roadmap")).toBeNull();
+});
+it("handles an empty learning scope",async()=>{
+  const data=proposed();
+  server.use(http.get(planUrl,()=>json({...data,plan:{...data.plan,goals:[],tasks:[]}})));
+  start("roadmap");
+  await find(/No learning gaps/);
+});
+it("handles a missing analysis during roadmap loading",async()=>{
+  server.use(http.get(planUrl,async()=>{await delay(150);return fail("ANALYSIS_NOT_FOUND",404)}));
+  start("roadmap");
+  await find(/Loading roadmap/);
+  await find(/missing or expired/i);
+});

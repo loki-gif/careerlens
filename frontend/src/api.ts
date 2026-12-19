@@ -86,7 +86,13 @@ async function request<T>(
         url.split("/")[4] !== encode(data.analysis_id)
       )
         throw invalid;
-      if (url.endsWith("/requirements/validate")) {
+      if (url.includes("/roadmap")) {
+        if (typeof data.stale !== "boolean" || !Number.isInteger(data.revision) ||
+            (data.plan && (data.stale || data.plan.id !== data.plan_id ||
+             data.plan.revision !== data.revision || !Array.isArray(data.plan.tasks) ||
+             !Array.isArray(data.plan.goals) || !Array.isArray(data.plan.resources) || !data.progress)))
+          throw invalid;
+      } else if (url.endsWith("/requirements/validate")) {
         if (!Array.isArray(data.items) || !data.history?.length) throw invalid;
       } else if (url.endsWith("/preview")) {
         if (!validPreview(data)) throw invalid;
@@ -132,7 +138,7 @@ async function request<T>(
     );
   }
 }
-const post = (body?: S["Generate"] | S["Draft"]) =>
+const post = (body?: S["Generate"] | S["Draft"] | S["PlanRequest"] | S["TaskRequest"]) =>
   body
     ? {
         method: "POST",
@@ -147,6 +153,21 @@ export type Input = {
   allow: boolean;
 };
 export const api = {
+  plan: (id:string,s:AbortSignal) => request<S["RoadmapView"]>(path(id)+"/roadmap",s),
+  createPlan: (body:S["PlanRequest"],s:AbortSignal) =>
+    request<S["RoadmapView"]>(path(body.analysis_id)+"/roadmap",s,post(body)),
+  updateTask: (body:S["TaskRequest"],task:string,s:AbortSignal) =>
+    request<S["RoadmapView"]>(path(body.analysis_id)+"/roadmap/tasks/"+encode(task),s,{...post(body),method:"PATCH"}),
+  exportPlan: async (v:S["RoadmapView"],s:AbortSignal) => {
+    const url=path(v.analysis_id)+"/roadmap/export?plan_id="+encode(v.plan_id || "")+"&revision="+v.revision+"&version="+v.version;
+    const file=await request<Blob>(url,s,{},true);
+    if(s.aborted)return;
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(file);
+    link.download="roadmap.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  },
   validate: (draft: S["Draft"], s: AbortSignal) =>
     request<S["Review"]>(path(draft.analysis_id) + "/requirements/validate", s, post(draft)),
   revise: (draft: S["Draft"], s: AbortSignal) =>

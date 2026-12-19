@@ -4,6 +4,7 @@ from secrets import token_urlsafe
 from fastapi import APIRouter, Request, Response
 from pydantic import Field, StrictInt
 
+from src.learning import catalog
 from src.roadmap import GRAPH, KB, POLICY, Plan, Preferences, Progress, Record, Update, generate, progress
 from .contracts import Versioned
 from .errors import Failure
@@ -64,7 +65,14 @@ def create(analysis_id: str, body: PlanRequest, request: Request) -> RoadmapView
     entry = store.get(analysis_id)
     current = check(entry, body)
     try:
+        limits = store.settings
+        if (body.preferences.weeks > limits.roadmap_weeks or body.preferences.hours > limits.roadmap_hours
+                or len(catalog().nodes) > limits.roadmap_nodes):
+            raise ValueError("Deployment capacity")
         plan = generate(entry.result, current.revision, body.preferences, token_urlsafe(18))
+        if (len(plan.tasks) > limits.roadmap_tasks or len(plan.resources) > limits.roadmap_resources
+                or len(plan.goals) > limits.roadmap_goals):
+            raise ValueError("Deployment capacity")
     except ValueError as exc:
         raise Failure(422, "PLAN_SCOPE", "Check selections, materials and objective limits.") from exc
     if current.plan:
@@ -86,6 +94,8 @@ def update(analysis_id: str, task_id: str, body: TaskRequest, request: Request) 
     current = check(entry, body)
     if not current.plan:
         raise Failure(409, "STALE_PLAN", "Generate a plan for this revision first.")
+    if len(body.change.note) > store.settings.roadmap_note:
+        raise Failure(422, "NOTE_LIMIT", "Shorten your study note.")
     plan = current.plan.model_copy(deep=True)
     for t in plan.tasks:
         if t.id == task_id:

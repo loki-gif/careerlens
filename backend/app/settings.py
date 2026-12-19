@@ -17,6 +17,14 @@ class Settings(BaseModel):
     records: PositiveInt = 20
     store_bytes: PositiveInt = 32 * 1024**2
     concurrency: PositiveInt = 2
+    roadmap_weeks: PositiveInt = 12
+    roadmap_hours: PositiveInt = 20
+    roadmap_goals: PositiveInt = 48
+    roadmap_tasks: PositiveInt = 96
+    roadmap_resources: PositiveInt = 48
+    roadmap_nodes: PositiveInt = 128
+    roadmap_note: PositiveInt = 400
+    roadmap_bytes: PositiveInt = 512000
 
     @classmethod
     def configured(cls):

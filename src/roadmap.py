@@ -84,7 +84,8 @@ class Plan(Record):
         if len(ids) != len(self.resources) or len(ids) > MAX_RESOURCES or len(self.tasks) > MAX_TASKS:
             raise ValueError("Resource limits")
         for resource in self.resources:
-            if resource.id != "portfolio" and resource != catalog().nodes.get(resource.id):
+            approved = portfolio(ids - {"portfolio"}) if resource.id == "portfolio" else catalog().nodes.get(resource.id)
+            if resource != approved:
                 raise ValueError("Unknown material")
             if set(resource.requires) - ids - set(self.assumed):
                 raise ValueError("Missing prerequisite")
@@ -123,7 +124,9 @@ def classify(req, m):
     if m.constraint_status == "BELOW":
         return "PROFICIENCY_GAP", "Stated level is below target. Practice and reassess.", False
     if m.constraint_status == "UNVERIFIED":
-        return "QUALIFICATION_UNVERIFIED", m.explanation + " Check the level before practice.", False
+        bridge = (" Compare related tools with native use." if
+                  {"RELATED_CONTEXT", "COMPATIBILITY"}.intersection(m.reasons) else "")
+        return "QUALIFICATION_UNVERIFIED", m.explanation + bridge + " Check the level before practice.", False
     if m.quality == "CONTEXTUAL":
         return "DOCUMENTATION_GAP", "Clarify your own action and result if accurate.", True
     if m.quality in ("MENTION_ONLY", "LEARNING_OR_FAMILIARITY"):
@@ -186,6 +189,8 @@ def objectives(result, prefs):
             disposition = "review" if review else "defer" if not node or choice == "defer" else "schedule"
             if choice == "defer":
                 reason += " Deferred by choice."
+            if choice in ("prefer", "strengthen", "begin"):
+                reason += " Prioritized by your selection within this priority."
             key = (node.id if node else norm(m.text), review)
             if key in goals:
                 old = goals[key]
@@ -246,21 +251,41 @@ def generate(result, revision, prefs, identity):
             used += duration
             left -= duration
 
+    # Do not displace several core exercises with a single optional extension.
+    core = {k: v for v, k in ADVANCED.items()}
+    for g in goals:
+        if (g.disposition == "schedule" and g.lesson in core
+                and db.lookup(g.skill).id == core[g.lesson] and len(g.requirements) == 1
+                and prefs.choices.get(g.skill) != "strengthen"):
+            paths = {n.id for other in goals if other.disposition == "schedule"
+                     and PRIORITY[other.priority] <= PRIORITY[g.priority]
+                     for n in db.path(other.lesson, assumed)}
+            if sum(db.nodes[k].hours for k in paths) + (2 if prefs.format == "project" else 0) > total:
+                g.reason += " Advanced extension deferred to leave room for core practice."
+                g.lesson = core[g.lesson]
     for g in goals:
         if g.disposition != "schedule":
             continue
         path = db.path(g.lesson, covered)
-        reserve = 2 if prefs.format == "project" and portfolio(covered.union(n.id for n in path) - assumed) else 0
+        # Reserve integration time ahead of preferred extras only after
+        # enough core outputs exist. Never displace a required path.
+        reserve = (2 if prefs.format == "project" and g.priority == "PREFERRED"
+                   and portfolio(covered - assumed) else 0)
         if (blocked.intersection(n.id for n in path) or len(resources)+len(path) >= MAX_RESOURCES
                 or used+sum(n.hours for n in path)+reserve > total
                 or len(tasks)+sum(n.hours for n in path) >= MAX_TASKS):
             g.disposition = "defer"
             g.reason += " Full path exceeds remaining capacity or a prerequisite was deferred."
             continue
+        if path:
+            g.reason += f" Allow about {sum(n.hours for n in path)} h including new prerequisites."
         for node in path:
             allocate(node, g.requirements)
         if not path:
             g.reason += " Covered by another path or self-reported background."
+            for t in tasks:
+                if t.milestone == g.lesson:
+                    t.requirements = sorted(set(t.requirements + g.requirements))
         if prefs.level == "beginner":
             for key in BACKGROUND.get(g.lesson, []):
                 g.reason += " Helpful background: " + db.nodes[key].title + "."

@@ -74,3 +74,20 @@ def test_lifecycle(local, delete):
     else:
         clock[0] += 100000
     assert c.get(url).status_code == c.post(url, json=body).status_code == 404
+
+def test_tighter_settings_and_failed_updates_are_atomic(local):
+    c, path, _, _ = local
+    url = path+"/roadmap"
+    store = c.app.state.store
+    limits = store.settings
+    data = token(c.get(url).json())
+    store.settings = limits.model_copy(update={"roadmap_hours": 3})
+    assert c.post(url, json=dict(data, preferences={})).status_code == 422
+    store.settings = limits.model_copy(update={"roadmap_bytes": 10})
+    assert c.post(url, json=dict(data, preferences={})).status_code == 413
+    assert c.get(url).json()["plan"] is None
+    store.settings = limits.model_copy(update={"roadmap_note": 3})
+    plan = c.post(url, json=dict(data, preferences={})).json()
+    assert c.patch(url+"/tasks/T1", json=dict(token(plan), change=dict(
+        status="COMPLETED", studied=0, note="too long"))).status_code == 422
+    assert c.get(url).json() == plan
