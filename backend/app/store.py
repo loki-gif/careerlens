@@ -6,6 +6,7 @@ from time import monotonic
 
 from src.schemas import AnalysisResult
 from .contracts import Analysis, EvidenceRecord
+from .review import initial
 from .errors import Failure
 
 
@@ -15,6 +16,7 @@ class Entry:
     view: Analysis
     deadline: float
     size: int
+    job: str
 
 
 class Store:
@@ -43,18 +45,22 @@ class Store:
             self.get(key)
             del self.entries[key]
 
-    def create(self, result):
+    def create(self, result, job=""):
         key = token_urlsafe(24)
-        view = Analysis(analysis_id=key, metadata=result.metadata, results=result.results,
+        view = Analysis(analysis_id=key, review=initial(key, result, job), metadata=result.metadata, results=result.results,
                         evidence=[EvidenceRecord(evidence_id=f"E{i}", statement=e)
                                   for i, e in enumerate(result.evidence, 1)], alignment=result.alignment)
-        return self._put(result, view)
+        return self._put(result, view, job=job)
+
+    def publish(self, entry, result, view):
+        return self._put(result, view, entry)
 
     def update(self, entry, report):
         return self._put(entry.result, entry.view.model_copy(update={"recommendations": report}), entry)
 
-    def _put(self, result, view, old=None):
-        size = len(view.model_dump_json().encode())
+    def _put(self, result, view, old=None, job=""):
+        job = old.job if old else job
+        size = len(view.model_dump_json().encode()) + len(job.encode())
         with self.lock:
             self.purge()
             if old and self.get(view.analysis_id) is not old:
@@ -63,5 +69,5 @@ class Store:
             if (not old and len(self.entries) >= self.settings.records) or used+size > self.settings.store_bytes:
                 raise Failure(503, "STORE_FULL", "Delete a retained analysis or reduce input size.", True)
             deadline = old.deadline if old else self.clock()+self.settings.ttl_seconds
-            self.entries[view.analysis_id] = Entry(result, view, deadline, size)
+            self.entries[view.analysis_id] = Entry(result, view, deadline, size, job)
         return view

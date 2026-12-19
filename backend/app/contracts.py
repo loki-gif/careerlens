@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, StrictBool
 from src.schemas import (AlignmentScore, AnalysisMetadata, RequirementResult, EvidenceAssessment,
                          ResumeEvidence, QualificationAssessment)
+from .review import Review, Suggestion
 from src.rag_schemas import Recommendation
 from src.knowledge_base import Chunk
 
@@ -100,6 +101,7 @@ class Context(BaseModel):
 
 
 class Preview(Versioned):
+    revision: int = 0
     analysis_id: str
     provider: str
     model: str
@@ -134,6 +136,7 @@ class Retrieval(BaseModel):
 
 
 class Recommendations(Versioned):
+    revision: int = 0
     model_config = ConfigDict(from_attributes=True)
     analysis_id: str
     requested_mode: str
@@ -180,7 +183,12 @@ class Guidance(Versioned):
     guidance: Chunk
 
 
+class Suggestions(Versioned):
+    items: list[Suggestion]
+
+
 class Analysis(Versioned):
+    review: Review | None = None
     analysis_id: str
     scope: str = "Evidence alignment over extracted requirements only. Extraction completeness is unknown."
     metadata: AnalysisMetadata

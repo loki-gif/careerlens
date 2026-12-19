@@ -6,7 +6,7 @@ import logging
 from secrets import token_bytes
 from time import monotonic
 
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import Query, APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
@@ -27,6 +27,8 @@ from .errors import Boundary, Failure, problem
 from .recommendations import configured, generate, model_id, preview, provider_failure
 from .settings import APP_VERSION, ORIGINS, Settings
 from .store import Store
+from .review import Draft, Review, propose, suggestions
+from .recalculation import apply_revision
 
 ERRORS = {code: {"model": api.Problem} for code in (400, 403, 404, 409, 413, 415, 422, 429, 500, 502, 503, 504)}
 router = APIRouter(prefix="/api/v1", responses=ERRORS)
@@ -87,7 +89,7 @@ def create_analysis(state, form, options):
         result.metadata.extraction = replace(info, requested_mode="auto", fallback=True, fallback_reason=note,
                                              warnings=[*info.warnings, note])
         result.metadata.warnings.append(note)
-    return state.store.create(result)
+    return state.store.create(result, job)
 
 
 UPLOAD = {"type": "object", "required": ["resume"], "additionalProperties": False,
@@ -126,6 +128,27 @@ async def create(request: Request) -> api.Analysis:
 @router.get("/analyses/{analysis_id}")
 def get_analysis(analysis_id: str, request: Request) -> api.Analysis:
     return request.app.state.store.get(analysis_id).view
+
+
+@router.get("/taxonomy/search")
+def search(q: str = Query(min_length=1, max_length=180)) -> api.Suggestions:
+    return api.Suggestions(items=suggestions(q))
+
+
+@router.get("/analyses/{analysis_id}/requirements")
+def requirements(analysis_id: str, request: Request) -> Review:
+    return request.app.state.store.get(analysis_id).view.review
+
+
+@router.post("/analyses/{analysis_id}/requirements/validate")
+def validate(analysis_id: str, body: Draft, request: Request) -> Review:
+    return propose(request.app.state.store.get(analysis_id), body)
+
+
+@router.post("/analyses/{analysis_id}/requirements/revise")
+def revise(analysis_id: str, body: Draft, request: Request) -> api.Analysis:
+    state = request.app.state
+    return apply_revision(state, state.store.get(analysis_id), body)
 
 
 @router.delete("/analyses/{analysis_id}", status_code=204)

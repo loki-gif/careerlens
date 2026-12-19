@@ -73,7 +73,10 @@ def test_health_config_docs(monkeypatch):
         assert config.json()["external_recommendations_configured"] and KEY not in config.text
         assert c.get("/docs").status_code == 200
         doc = c.get("/openapi.json").json()
-        assert len(doc["paths"]) == 9
+        assert len(doc["paths"]) == 13
+        for suffix in ("", "/validate", "/revise"):
+            assert A + "/{analysis_id}/requirements" + suffix in doc["paths"]
+        assert "/api/v1/taxonomy/search" in doc["paths"]
         assert "multipart/form-data" in doc["paths"][A]["post"]["requestBody"]["content"]
     load.assert_not_called()
 

@@ -80,7 +80,9 @@ class Collector:
 
 def unsafe(entry):
     # The parser may have separated an instruction from a neighboring claim.
-    return any(UNSAFE.search(e.evidence) for e in entry.result.evidence)
+    return (any(UNSAFE.search(e.evidence) for e in entry.result.evidence)
+            or any(UNSAFE.search(term) for g in entry.result.results
+                   for term in (g.requirement.text, *g.requirement.skills)))
 
 
 def blocked(entry, mode):
@@ -96,9 +98,9 @@ def preview(state, entry):
     report = (blocked(entry, "rag") if unsafe(entry) else
               recommend(entry.result, RagConfig("rag"), generator=collector, model=state.model))
     model = model_id(os.getenv("GROQ_RAG_MODEL", "openai/gpt-oss-20b"))
-    payload = [entry.view.analysis_id, VERSION, "groq", model, collector.contexts]
+    payload = [entry.view.analysis_id, entry.view.review.revision, VERSION, "groq", model, collector.contexts]
     token = hmac.digest(state.secret, json.dumps(payload, sort_keys=True).encode(), "sha256").hex()
-    view = Preview(analysis_id=entry.view.analysis_id, provider="groq", model=model,
+    view = Preview(analysis_id=entry.view.analysis_id, revision=entry.view.review.revision, provider="groq", model=model,
                    contexts=collector.contexts, preview_token=token,
                    warnings=report.warnings + [item["reason"] for item in report.abstentions] +
                    ["Statements can contain personal details. Review every context before authorizing."],
@@ -143,7 +145,7 @@ def generate(state, entry, body):
         if not hmac.compare_digest((body.preview_token or "").encode(), view.preview_token.encode()):
             raise stale()
         if unsafe(entry):
-            response = Recommendations(analysis_id=entry.view.analysis_id, **asdict(blocked(entry, body.mode)))
+            response = Recommendations(analysis_id=entry.view.analysis_id, revision=entry.view.review.revision, **asdict(blocked(entry, body.mode)))
             state.store.update(entry, response)
             return response
         if configured():
@@ -153,7 +155,8 @@ def generate(state, entry, body):
         else:
             # Explicitly withhold consent on a local fallback to avoid a configuration race.
             options = RagConfig("auto")
-    state.store.get(entry.view.analysis_id)
+    if state.store.get(entry.view.analysis_id) is not entry:
+        raise stale()
     report = recommend(entry.result, options, model=state.model, generator=generator)
     if external and not generator and report.fallback:
         report.fallback_reason = "No generation provider configured"
@@ -161,6 +164,6 @@ def generate(state, entry, body):
         raise generator.failure
     if body.mode == "rag" and any(d["status"] == "FAILED" for d in report.decisions):
         raise provider_failure(RuntimeError())
-    response = Recommendations(analysis_id=entry.view.analysis_id, **asdict(report))
+    response = Recommendations(analysis_id=entry.view.analysis_id, revision=entry.view.review.revision, **asdict(report))
     state.store.update(entry, response)
     return response

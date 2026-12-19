@@ -1,5 +1,9 @@
 # CareerLens status
 
+## Phase 8.2 | In progress
+
+Review API, atomic recalculation and revision-bound previews verified with 70 API tests and one skip. See the [checklist](PHASE_08_2_HUMAN_IN_THE_LOOP_REQUIREMENT_REVIEW_REPORT.md). Remaining Phase 8.1.1 live Groq evaluation is deferred by decision, including the continuation below.
+
 ## Phase 8.1.1 | 18 December 2026
 
 **Verified.** 590 offline Python passes, three skips, two cached MiniLM passes, 39 frontend passes and five controlled Edge scenarios. Education and direct duties now retain more specific text. Local groups keep their IDs through enrichment. The short DevOps regression matched 8/8 and the long matched 27/28. No scoring policy changes.
