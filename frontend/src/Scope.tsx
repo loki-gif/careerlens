@@ -5,6 +5,10 @@ import { pretty } from "./ui";
 export function Scope({ a }: { a: Report }) {
   const e = a.metadata.extraction;
   if (!e) return null;
+  const statements=e.local?.statements??[];
+  const candidates=statements.filter(s=>s.decision!=="excluded");
+  const partialCount=candidates.filter(s=>s.reason.startsWith("partial:")).length;
+  const accepted=candidates.filter(s=>s.decision==="accepted").length;
   const states = Object.values(e.sections ?? {});
   const processed = states.filter(
     (v) => v === "processed" || v === "local",
@@ -66,8 +70,11 @@ export function Scope({ a }: { a: Report }) {
         </p>
       )}
       <p>
-        Processing · {processed} of {states.length} eligible source lines
-        handled. Extraction completeness is unknown. Check for omissions.
+        {e.local ? <>Original statements inspected · {statements.length}. Candidates · {candidates.length}.
+          {" "}Accepted without flags · {accepted}. Partially interpreted · {partialCount}.
+          {" "}Unresolved · {candidates.length-accepted-partialCount}. Excluded · {statements.length-candidates.length}.
+          {" "}Original accepted groups · {e.accepted}.</> : <>Source lines processed · {processed} of {states.length}.</>}
+        {" "}Extraction completeness is unknown. Assessment coverage only concerns active groups.
       </p>
       <div className="flex flex-wrap gap-3">
         <Link
@@ -77,6 +84,7 @@ export function Scope({ a }: { a: Report }) {
         >
           Review extracted requirements
         </Link>
+        {a.review && <Link to={"/analysis/"+encodeURIComponent(a.analysis_id)+"/review"}>Inspect unresolved statements</Link>}
         <Link to="/">Resubmit documents or change mode</Link>
       </div>
       <details>

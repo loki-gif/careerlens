@@ -167,7 +167,13 @@ def launch(args):
     if args.mode in ("controlled","nlp"):
         (OUT/"reports/calls.log").write_text("")
     env=dict(os.environ,HF_HUB_OFFLINE="1",VITE_API_URL=f"http://{HOST}:{args.api}")
-    if args.phase82:
+    if args.phase83:
+        from .evaluate83 import jobs, RAW
+        from src.evaluate_documents import write_file
+        write_file(FIXTURES/"wrapped.pdf",RAW)
+        (FIXTURES/"support.txt").write_text(next(jobs("development"))[1],encoding="utf8")
+        env["CAREERLENS_BROWSER_SUITE"]="83"
+    elif args.phase82:
         env["CAREERLENS_BROWSER_SUITE"]="82"
     elif args.phase811:
         env["CAREERLENS_BROWSER_SUITE"]="811"
@@ -231,13 +237,16 @@ if __name__=="__main__":
     parser.add_argument("--report-only",action="store_true")
     parser.add_argument("--phase811", action="store_true")
     parser.add_argument("--phase82", action="store_true")
+    parser.add_argument("--phase83",action="store_true")
     args=parser.parse_args()
+    if args.phase83 and (args.mode!="nlp" or args.phase82 or args.phase811):
+        parser.error("Phase 8.3 is offline only")
     if args.phase82 and (args.mode!="nlp" or args.phase811):
         parser.error("Use --mode nlp --phase82 alone for controlled review")
     if args.phase811 and args.mode!="nlp":
         parser.error("Phase 8.1.1 browser tests are controlled only")
     if args.mode=="nlp":
-        OUT=Path("outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
+        OUT=Path("outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
         FIXTURES=OUT/"fixtures"
     if args.mode=="live" and not args.serve and not args.report_only:
         if any((OUT/"live"/name).exists() for name in

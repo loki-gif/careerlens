@@ -474,7 +474,7 @@ export default function Review({ a, review: r }: { a: Report; review: State }) {
                   {dismissed
                     ? "Dismissed"
                     : linked.length
-                      ? "Linked to " +
+                      ? (s.reason.startsWith("partial:")?"Partial interpretation · ":"Linked to ") +
                         linked.map((i) => i.current.text).join(", ")
                       : "Review"}{" "}
                   · {s.reason}
@@ -548,7 +548,7 @@ export default function Review({ a, review: r }: { a: Report; review: State }) {
                 </strong>
               </div>
               <p>
-                {pretty(c.priority)} · {pretty(c.category)} ·{" "}
+                {pretty(c.priority)} · {c.category==="OTHER"?"Eligibility or other · manual review":pretty(c.category)} ·{" "}
                 {pretty(c.relationship)} · {c.skills?.join(" / ")} {c.duration}{" "}
                 {c.proficiency}
               </p>

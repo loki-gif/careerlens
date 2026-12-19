@@ -5,7 +5,7 @@
 - [x] Repair document boundaries and preserve technical compounds.
 - [x] Interpret generic competencies, priority, family choices and partial statements.
 - [x] Separate contextual retrieval from direct evidence.
-- [ ] Integrate scope diagnostics and verify review, advice and browser flows.
+- [x] Integrate scope diagnostics and verify review, advice and browser flows.
 - [ ] Compare frozen suites and verify historical integrity.
 
 Phase 8.1.1 live evaluation stays deferred.

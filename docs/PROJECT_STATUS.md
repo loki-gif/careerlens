@@ -2,7 +2,7 @@
 
 ## Phase 8.3 | In progress
 
-Baseline d791237, 618 offline passes, three skips, two cached integration passes, 47 frontend passes. Local extraction, conservative related retrieval and seven revision replays verified. Five document fixtures reconstructed 45/45 expected claims. Frozen 24 development and 16 holdout jobs. See [checklist](PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md). Live Groq remains deferred.
+Baseline d791237, 618 offline passes, three skips, two cached integration passes, 47 frontend passes. Controlled Edge completed 12 scenarios. Local extraction, conservative related retrieval and seven revision replays verified. Five document fixtures reconstructed 45/45 expected claims. Frozen 24 development and 16 holdout jobs. See [checklist](PHASE_08_3_REAL_WORLD_GENERALIZATION_REPORT.md). Live Groq remains deferred.
 
 ## Phase 8.2 | Verified locally, 19 December 2026
 

@@ -358,7 +358,7 @@ export function Requirements({ a }: Props) {
               <span className="tag">{pretty(outcome)}</span>
             </summary>
             <p>
-              {r.id} · {r.method} · {pretty(r.category)} ·{" "}
+              {r.id} · {r.method} · {r.category==="OTHER"?"Eligibility or other · manual review":pretty(r.category)} ·{" "}
               {r.relationship === "ANY_OF"
                 ? "Any one alternative"
                 : r.relationship === "ALL_OF"
@@ -400,7 +400,7 @@ export function Requirements({ a }: Props) {
                 <Constraints list={m.constraints} />
                 {m.candidates.map((v) => (
                   <div key={v.evidence_id}>
-                    <Citation a={a} id={v.evidence_id} /> {v.explanation}{" "}
+                    <Citation a={a} id={v.evidence_id} /> {pretty(v.method)} · {v.explanation}{" "}
                     {v.assessment.explanation}
                   </div>
                 ))}

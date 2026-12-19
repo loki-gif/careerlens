@@ -43,7 +43,7 @@ export const pretty = (v?: string | null) =>
     ?.replaceAll("_", " ")
     .toLowerCase()
     .replace(/^./, (s) => s.toUpperCase()) || "Unknown";
-export const pct = (n?: number | null, digits = 5) =>
+export const pct = (n?: number | null, digits = 2) =>
   n == null
     ? "Not assessable"
     : new Intl.NumberFormat("en", {

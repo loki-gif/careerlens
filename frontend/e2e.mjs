@@ -9,7 +9,8 @@ import {
 import assert from "node:assert/strict";
 const [mode, web, port, ttl, permission] = process.argv.slice(2);
 const reviewSuite = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "82";
-const out = reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const generalization = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83";
+const out = generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -291,7 +292,79 @@ for (const channel of mode === "local"
       assert.ok((await fetch("http://127.0.0.1:" + port + "/health")).ok);
       log("health", performance.now() - t);
     }
-    if (reviewSuite) {
+    if (generalization) {
+      page.setDefaultTimeout(18000);
+      stage="support";
+      await form("wrapped.pdf","support.txt");
+      await page.getByLabel("Extraction mode").selectOption("local");
+      const a=await submit();
+      const req=term=>a.results.find(g=>g.requirement.skills.includes(term));
+      assert.ok(req("data modeling") && req("log analysis") && req("command-line tools"));
+      await page.getByText(/Original statements inspected/).first().waitFor();
+      await shot("support");
+      check("1 support scope");
+      assert.equal(req("Python").requirement.relationship,"ANY_OF");
+      assert.equal(req("Python").requirement.skills.length,4);
+      check("2 scripting alternatives");
+      assert.equal(req("ticketing systems").requirement.priority,"REQUIRED");
+      assert.equal(req("Jira").requirement.priority,"PREFERRED");
+      check("3 preferred tool");
+      assert.ok(a.evidence.some(e=>e.statement.evidence.includes("MongoDB, Redis")));
+      await text("Requirements").click();
+      await page.locator("summary").filter({hasText:/Kafka/}).first().click();
+      await page.getByText(/Compatibility reference only/).first().waitFor();
+      assert.equal(req("Kafka").members[0].candidates.find(v=>v.method==="RELATED").assessment.quality,"INSUFFICIENT");
+      await shot("related");
+      check("6 wrapped PDF and 7 related Kafka evidence");
+      assert.equal(a.results.find(g=>g.requirement.category==="OTHER").outcome,"NOT_ASSESSABLE");
+      await page.getByText(/Eligibility or other/).first().waitFor({state:"attached"});
+      check("10 administrative uncertainty");
+      await remove(a);
+      stage="long";
+      await form("group.txt","devops.txt");
+      await page.getByLabel("Extraction mode").selectOption("local");
+      const long=await submit();
+      assert.equal(long.metadata.extraction.local.statements.filter(s=>s.examples.length).length,4);
+      await remove(long);
+      check("4 long DevOps");
+      stage="analytics";
+      await form("lab.txt","Required:\nPython\nSQL and RiverBrick\nData modelling\nSpreadsheets");
+      await page.getByLabel("Extraction mode").selectOption("local");
+      const b=await submit();
+      assert.ok(b.results.some(g=>g.requirement.skills.includes("spreadsheets")));
+      assert.ok(b.results.some(g=>g.requirement.skills.includes("data modeling")));
+      check("5 analytics");
+      await text("Inspect unresolved statements").click();
+      await page.locator("summary").filter({hasText:/Unresolved requirements/}).click();
+      await shot("partial");
+      await page.setViewportSize({width:375,height:812});
+      await button("Use RiverBrick").click();
+      await button("Save draft").click();
+      await button("Review changes").click();
+      const revision=response(path(b)+"/requirements/revise");
+      await button("Apply changes").click();
+      const c=await (await revision).json();
+      await text("Revision applied").waitFor();
+      assert.deepEqual(b.evidence,c.evidence);
+      assert.ok(c.alignment.gaps.some(g=>g.text==="RiverBrick"));
+      assert.ok(c.alignment.assessable_alignment<b.alignment.assessable_alignment);
+      assert.deepEqual((await (await fetch(path(c))).json()).alignment,c.alignment);
+      await shot("revision");
+      check("8 partial correction, 9 atomic gaps and 12 mobile review");
+      await text("Recommendations").click();
+      const pending=response(path(c)+"/recommendations");
+      await button("Generate recommendations").click();
+      const report=await (await pending).json();
+      assert.equal(report.actual_mode,"rule-based");
+      assert.equal(report.revision,1);
+      assert.ok(report.recommendations.length);
+      assert.ok(report.recommendations.every(r=>r.evidence_refs.every(id=>c.evidence.some(e=>e.evidence_id===id))));
+      await page.getByText(/Latest report/).waitFor();
+      await shot("advice");
+      await remove(c);
+      assert.equal(calls("job")+calls("rag"),0);
+      check("11 current local guidance and valid evidence references");
+    } else if (reviewSuite) {
       page.setDefaultTimeout(15000);
       const open = async () => page.getByRole("link",{name:"Review requirements",exact:true}).click();
       const apply = async a => {
@@ -620,7 +693,7 @@ for (const channel of mode === "local"
       await page.screenshot({
         path: out + "screenshots/failure-" + channel + ".png",
       });
-      if (reviewSuite) await context.tracing.stop();
+      if (reviewSuite || generalization) await context.tracing.stop();
       else await context.tracing.stop({ path: out + "traces/" + channel + ".zip" });
     }
   } finally {
