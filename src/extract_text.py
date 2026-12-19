@@ -26,6 +26,21 @@ def pdf_page_text(page):
         if not 3 <= len(parts) <= 39 or len(parts) % 2 == 0:
             return
         words = [w.decode("ascii") if isinstance(w, bytes) and w.isascii() else w for w in parts[::2]]
+        # Some fonts encode even inter-word distances below the decoder's
+        # space threshold. Require position AND a plausible lexical boundary.
+        if (all(isinstance(w, str) and w and w.isascii() for w in words)
+                and all(isinstance(v, (int, float)) and v <= -85 for v in parts[1::2])):
+            def boundary(left, right):
+                a, b = left.split(" ")[-1], right.split(" ")[0]
+                if not re.search(r"[A-Za-z0-9]{3,}$|\),$", a):
+                    return False
+                if re.match(r"\([A-Z]{2,}\)|[A-Z][a-z]{4,}", b):
+                    return len(a) >= 5 or a.endswith("),")
+                return len(words) >= 3 and bool(re.match(r"(?:and\b|[A-Za-z]{5,})", b))
+
+            if all(boundary(a, b) for a, b in zip(words, words[1:])):
+                candidates.setdefault("".join(words), set()).add(" ".join(words))
+                return
         if not all(isinstance(w, str) and re.fullmatch(r"[a-zA-Z]{3,}", w) for w in words):
             return
         if not all(isinstance(v, (int, float)) and v <= -100 for v in parts[1::2]):
@@ -39,7 +54,7 @@ def pdf_page_text(page):
     spaced = raw
     for token, variants in candidates.items():
         if len(variants) == 1 and raw.count(token) == 1:
-            spaced = re.sub(r"(?<!\w)" + token + r"(?!\w)", next(iter(variants)), spaced)
+            spaced = re.sub(r"(?<!\w)" + re.escape(token) + r"(?!\w)", next(iter(variants)), spaced)
     return raw, spaced
 
 

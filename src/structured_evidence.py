@@ -64,6 +64,18 @@ def is_header_or_contact_information(sentence):
 # STRUCTURED EVIDENCE EXTRACTION
 # --------------------------------------------------
 
+def continues(section, previous, line):
+    if section in ("education", "summary"):
+        return bool(re.search(r"\b(?:in|with|of|and|for|using)$", previous, re.I))
+    if section != "skills":
+        return False
+    return (previous.endswith(",")
+            or bool(re.match(r"^\([A-Z]{2,8}\)(?:,|$)", line))
+            or bool(re.search(r"(?:Data (?:Manipulation|Analysis|Processing)|API Validation|"
+                              r"\([A-Z]{2,8}\) Architecture|Machine Learning)\b",
+                              previous.split()[-1] + " " + line.split()[0], re.I)))
+
+
 def reconstruct_lines(text):
     section = ""
     lines = []
@@ -74,7 +86,7 @@ def reconstruct_lines(text):
         heading = detect_heading(line, include_training=True)
         if heading:
             section = heading
-        elif (section == "skills" and lines and lines[-1].endswith(",") and line
+        elif (lines and lines[-1] and line and continues(section, lines[-1], line)
               and not re.match(r"[-*\u2022]|[^,]{1,40}:", line)
               and not any(p.search(line) for p in (EMAIL_PATTERN, PHONE_PATTERN, URL_PATTERN))):
             lines[-1] += " " + line

@@ -28,6 +28,11 @@ def remove_bullet(line):
 # PARSE PROJECT AND EXPERIENCE RECORDS
 # --------------------------------------------------
 
+def subtitle(line):
+    return re.fullmatch(r"(?:(?:[\w& ]{1,60} )?hackathon(?:\s*[-\u2013\u2014]\s*\w+ \d{4})?|"
+                        r"(?:internship|(?:[A-Z]{2,12} )?final(?: year)?) project)", line, re.I)
+
+
 def parse_project_and_experience(resume_text, *, include_training=False):
 
     records = []
@@ -36,7 +41,8 @@ def parse_project_and_experience(resume_text, *, include_training=False):
     current_record = None
     previous_was_bullet = False
 
-    for raw_line in resume_text.splitlines():
+    lines = resume_text.splitlines()
+    for index, raw_line in enumerate(lines):
 
         line = raw_line.strip()
 
@@ -83,7 +89,12 @@ def parse_project_and_experience(resume_text, *, include_training=False):
                 )
             )
 
-            if is_continuation:
+            next_line = lines[index+1].strip() if index+1 < len(lines) else ""
+            new_entry = (include_training and line[0].isupper()
+                         and (is_bullet_line(next_line) or subtitle(next_line))
+                         and not previous_content.endswith((",", "-"))
+                         and not line.endswith((".", "!", "?")))
+            if is_continuation and not new_entry:
 
                 current_record["content"] = (
                     previous_content
@@ -96,6 +107,14 @@ def parse_project_and_experience(resume_text, *, include_training=False):
         if (include_training and current_record and not previous_was_bullet
                 and re.match(r"^(?:event|hackathon|sponsor|tech stack|subtitle)\s*:", line, re.I)):
             continue
+
+        if include_training and current_section == "projects" and current_record and not previous_was_bullet:
+            if subtitle(line):
+                current_record["subtitle"] = line
+                continue
+            if re.search(r"\b(?:for|and|of|with|in)$", current_record["title"], re.I):
+                current_record["title"] += " " + line
+                continue
 
         # Otherwise, treat this as a new project or experience title
         record_type = (
