@@ -169,7 +169,9 @@ def launch(args):
     if args.mode in ("controlled","nlp"):
         (OUT/"reports/calls.log").write_text("")
     env=dict(os.environ,HF_HUB_OFFLINE="1",VITE_API_URL=f"http://{HOST}:{args.api}")
-    if args.phase111:
+    if args.phase112:
+        env["CAREERLENS_RUN112"] = "native"
+    elif args.phase111:
         env["CAREERLENS_RUN111"] = "1"
     if args.phase83:
         from .evaluate83 import jobs, RAW
@@ -249,7 +251,10 @@ if __name__=="__main__":
     parser.add_argument("--phase9",action="store_true")
     parser.add_argument("--phase10", choices=("before","after","expiry"))
     parser.add_argument("--phase111", choices=("after", "expiry", "security"))
+    parser.add_argument("--phase112", choices=("after", "expiry", "security"))
     args=parser.parse_args()
+    if args.phase112:
+        args.phase111 = args.phase112
     if args.phase111:
         args.phase10 = args.phase111
     args.phase9 |= bool(args.phase10)
@@ -262,7 +267,7 @@ if __name__=="__main__":
     if args.phase811 and args.mode!="nlp":
         parser.error("Phase 8.1.1 browser tests are controlled only")
     if args.mode=="nlp":
-        OUT=Path("outputs/phase111/browser" if args.phase111 else "outputs/phase10" if args.phase10 else "outputs/phase9" if args.phase9 else "outputs/phase831" if args.phase831 else "outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
+        OUT=Path("outputs/phase112/browser/native" if args.phase112 else "outputs/phase111/browser" if args.phase111 else "outputs/phase10" if args.phase10 else "outputs/phase9" if args.phase9 else "outputs/phase831" if args.phase831 else "outputs/phase83" if args.phase83 else "outputs/phase82" if args.phase82 else "outputs/phase811" if args.phase811 else "outputs/phase81")
         FIXTURES=OUT/"fixtures"
     if args.mode=="live" and not args.serve and not args.report_only:
         if any((OUT/"live"/name).exists() for name in

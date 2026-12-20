@@ -13,7 +13,10 @@ const design = mode==="nlp" && process.env.CAREERLENS_BROWSER_SUITE?.startsWith(
 const roadmap = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "9";
 const correction = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "831";
 const generalization = correction || (mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83");
-const out = design && process.env.CAREERLENS_RUN111 === "1" ? "../outputs/phase111/browser/" : design ? "../outputs/phase10/" : roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const containerRun = design && process.env.CAREERLENS_RUN112 === "docker";
+const out = containerRun ? "../outputs/phase112/browser/docker/" :
+  design && process.env.CAREERLENS_RUN112 === "native" ? "../outputs/phase112/browser/native/" :
+  design && process.env.CAREERLENS_RUN111 === "1" ? "../outputs/phase111/browser/" : design ? "../outputs/phase10/" : roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -50,6 +53,16 @@ for (const channel of mode === "local"
   const context = await browser.newContext({
     viewport: { width: 1440, height: 940 },
   });
+  if (containerRun) {
+    // Inject the local test library before page scripts without relaxing the site's CSP.
+    await context.addInitScript({path:createRequire(import.meta.url).resolve("axe-core/axe.min.js")});
+    entry.blockedOrigins = 0;
+    await context.route("**/*",route=>{
+      if (new URL(route.request().url()).origin === base) return route.continue();
+      entry.blockedOrigins++;
+      return route.abort();
+    });
+  }
   const page = await context.newPage();
   if (mode !== "live")
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -297,7 +310,7 @@ for (const channel of mode === "local"
     }
     if (design) {
       const { run } = await import("./phase10.mjs");
-      await run({design,out,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls});
+      await run({design,containerRun,out,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls});
     } else if (roadmap) {
       page.setDefaultTimeout(22000);
       const open = async () => {
@@ -794,6 +807,7 @@ for (const channel of mode === "local"
     if (mode !== "live") await context.tracing.stop();
     if (mode === "controlled")
       entry.invocations = { job: calls("job"), rag: calls("rag") };
+    if(containerRun) assert.equal(entry.blockedOrigins,0);
     if(design!=="before") assert.ok(Object.values(entry.axe).every((v) => v.length === 0));
     entry.status = "passed";
   } catch (e) {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function run({design,out,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls}){
+export async function run({design,containerRun,out,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls}){
   const nav=async name=>{
     if(page.viewportSize().width<600) await button("Open navigation").click();
     const start=performance.now();
@@ -23,13 +23,18 @@ export async function run({design,out,page,form,submit,remove,button,text,respon
     await capture("invalid");
     check("17 invalid upload");
     await page.getByLabel("resume",{exact:true}).setInputFiles(out+"fixtures/lab.txt");
-    await page.getByLabel("Extraction mode").selectOption("dynamic");
-    const agree=page.getByRole("checkbox");
-    await agree.check();
-    await page.getByRole("textbox").fill("Required: Python and SQL");
-    assert.equal(await agree.isChecked(),false);
-    await page.getByLabel("Extraction mode").selectOption("local");
-    check("18 changed job clears permission");
+    if (containerRun) {
+      assert.ok(await page.locator('option[value="dynamic"]').isDisabled());
+      check("18 external job provider unavailable");
+    } else {
+      await page.getByLabel("Extraction mode").selectOption("dynamic");
+      const agree=page.getByRole("checkbox");
+      await agree.check();
+      await page.getByRole("textbox").fill("Required: Python and SQL");
+      assert.equal(await agree.isChecked(),false);
+      await page.getByLabel("Extraction mode").selectOption("local");
+      check("18 changed job clears permission");
+    }
     const a=await submit();
     const pending=page.waitForEvent("download");
     await button("Export JSON").click();
@@ -41,15 +46,22 @@ export async function run({design,out,page,form,submit,remove,button,text,respon
     assert.equal(report.analysis_id,a.analysis_id);
     check("19 JSON download");
     await nav("Recommendations");
-    await page.getByLabel("Recommendation mode").selectOption("rag");
+    if(containerRun){
+      await page.getByLabel("Recommendation mode").selectOption("auto");
+    } else {
+      await page.getByLabel("Recommendation mode").selectOption("rag");
+    }
     await button("Preview external context").click();
     const dialog=page.getByRole("dialog");
     await dialog.waitFor();
     await capture("consent");
-    assert.ok(await button("Authorize and generate").isDisabled());
+    if(containerRun){
+      await dialog.getByText(/Provider unavailable/).waitFor();
+      assert.equal(await button("Authorize and generate").count(),0);
+    } else assert.ok(await button("Authorize and generate").isDisabled());
     await button("Cancel").click();
     await dialog.waitFor({state:"hidden"});
-    assert.equal(calls("job")+calls("rag"),0);
+    if(!containerRun) assert.equal(calls("job")+calls("rag"),0);
     check("20 consent preview cancelled");
     await remove(a);
     check("21 deleted analysis inaccessible");
@@ -190,5 +202,5 @@ export async function run({design,out,page,form,submit,remove,button,text,respon
     await remove(mobile);
     check("15 mobile");
   }
-  assert.equal(calls("job")+calls("rag"),0);
+  if(!containerRun) assert.equal(calls("job")+calls("rag"),0);
 }
