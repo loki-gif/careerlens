@@ -1,0 +1,67 @@
+name: careerlens
+
+x-restricted: &restricted
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+  logging:
+    driver: local
+    options:
+      max-size: "2m"
+      max-file: "2"
+
+services:
+  backend:
+    <<: *restricted
+    platform: linux/amd64
+    image: careerlens-backend:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    networks: [private]
+    stop_grace_period: 40s
+    cpus: "${CAREERLENS_BACKEND_CPUS:-2}"
+    mem_limit: "${CAREERLENS_BACKEND_MEMORY:-2g}"
+    memswap_limit: "${CAREERLENS_BACKEND_MEMORY:-2g}"
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777
+    environment:
+      CAREERLENS_TTL_SECONDS: "${CAREERLENS_TTL_SECONDS:-900}"
+      CAREERLENS_CONCURRENCY: "${CAREERLENS_CONCURRENCY:-2}"
+      CAREERLENS_RECORDS: "${CAREERLENS_RECORDS:-20}"
+      CAREERLENS_STORE_BYTES: "${CAREERLENS_STORE_BYTES:-33554432}"
+      CAREERLENS_BODY_SECONDS: "${CAREERLENS_BODY_SECONDS:-30}"
+      CAREERLENS_FILE_BYTES: "${CAREERLENS_FILE_BYTES:-5242880}"
+      CAREERLENS_PDF_STREAM_BYTES: "${CAREERLENS_PDF_STREAM_BYTES:-20971520}"
+      CAREERLENS_PDF_PAGES: "${CAREERLENS_PDF_PAGES:-60}"
+      CAREERLENS_RESUME_CHARS: "${CAREERLENS_RESUME_CHARS:-60000}"
+      CAREERLENS_JOB_CHARS: "${CAREERLENS_JOB_CHARS:-20000}"
+      CAREERLENS_ARCHIVE_ENTRIES: "${CAREERLENS_ARCHIVE_ENTRIES:-512}"
+      CAREERLENS_EXPANDED_BYTES: "${CAREERLENS_EXPANDED_BYTES:-20971520}"
+      CAREERLENS_COMPRESSION_RATIO: "${CAREERLENS_COMPRESSION_RATIO:-200}"
+      CAREERLENS_ORIGINS: "http://127.0.0.1:${CAREERLENS_PORT:-8080},http://localhost:${CAREERLENS_PORT:-8080}"
+  frontend:
+    <<: *restricted
+    image: careerlens-frontend:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [private, access]
+    ports:
+      - "127.0.0.1:${CAREERLENS_PORT:-8080}:8080"
+    cpus: "${CAREERLENS_FRONTEND_CPUS:-0.5}"
+    mem_limit: "${CAREERLENS_FRONTEND_MEMORY:-128m}"
+    memswap_limit: "${CAREERLENS_FRONTEND_MEMORY:-128m}"
+    pids_limit: 32
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+
+networks:
+  private:
+    internal: true
+  access: {}

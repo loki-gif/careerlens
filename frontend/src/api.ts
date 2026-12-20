@@ -9,7 +9,11 @@ export const client = new QueryClient({
     mutations: { retry: false, gcTime: 0 },
   },
 });
-const base = new URL(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000");
+const base = new URL(
+  import.meta.env.PROD && !import.meta.env.TEST
+    ? window.location.origin
+    : import.meta.env.VITE_API_URL || "http://127.0.0.1:8000",
+);
 if (
   !["localhost", "127.0.0.1"].includes(base.hostname) ||
   base.protocol !== "http:"
