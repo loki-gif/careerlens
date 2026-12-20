@@ -242,7 +242,7 @@ export default function App() {
                     disabled={t.busy}
                     onClick={() =>
                       t.run(
-                        (s) => api.download(id, s),
+                        (s) => api.download(id, s, a.review?.revision),
                         () => {},
                         handleMissing,
                       )

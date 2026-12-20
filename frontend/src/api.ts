@@ -42,6 +42,7 @@ async function request<T>(
       credentials: "omit",
       cache: "no-store",
       redirect: "error",
+      referrerPolicy: "no-referrer",
     });
     if (response.status === 204) return undefined as T;
     const invalid = new Problem(
@@ -211,12 +212,12 @@ export const api = {
     request<S["EvidenceView"]>(path(id) + "/evidence/" + encode(key), s),
   guidance: (key: string, s?: AbortSignal) =>
     request<S["Guidance"]>(root + "/guidance/" + encode(key), s),
-  download: async (id: string, s?: AbortSignal) => {
-    const file = await request<Blob>(path(id) + "/export", s, {}, true);
+  download: async (id: string, s?: AbortSignal, revision?: number) => {
+    const file = await request<Blob>(path(id) + "/export" + (revision == null ? "" : "?revision="+revision), s, {}, true);
     if (s?.aborted) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
-    a.download = "analysis-" + id.replace(/[^\w-]/g, "") + ".json";
+    a.download = "CareerLens-analysis.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },

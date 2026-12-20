@@ -13,7 +13,7 @@ const design = mode==="nlp" && process.env.CAREERLENS_BROWSER_SUITE?.startsWith(
 const roadmap = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "9";
 const correction = mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "831";
 const generalization = correction || (mode === "nlp" && process.env.CAREERLENS_BROWSER_SUITE === "83");
-const out = design ? "../outputs/phase10/" : roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
+const out = design && process.env.CAREERLENS_RUN111 === "1" ? "../outputs/phase111/browser/" : design ? "../outputs/phase10/" : roadmap ? "../outputs/phase9/" : correction ? "../outputs/phase831/" : generalization ? "../outputs/phase83/" : reviewSuite ? "../outputs/phase82/" : mode === "nlp" ? (process.env.CAREERLENS_BROWSER_SUITE === "811" ? "../outputs/phase811/" : "../outputs/phase81/") : "../outputs/phase74/",
   base = "http://127.0.0.1:" + web,
   api = "http://127.0.0.1:" + port + "/api/v1/analyses";
 const fixture = (name) => out + "fixtures/" + name;
@@ -297,7 +297,7 @@ for (const channel of mode === "local"
     }
     if (design) {
       const { run } = await import("./phase10.mjs");
-      await run({design,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls});
+      await run({design,out,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls});
     } else if (roadmap) {
       page.setDefaultTimeout(22000);
       const open = async () => {

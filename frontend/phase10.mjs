@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function run({design,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls}){
+export async function run({design,out,page,form,submit,remove,button,text,response,path,check,log,shot,wait,entry,calls}){
   const nav=async name=>{
     if(page.viewportSize().width<600) await button("Open navigation").click();
     const start=performance.now();
@@ -7,6 +7,54 @@ export async function run({design,page,form,submit,remove,button,text,response,p
     await page.getByRole("heading",{name:name==="Overview"?"Analysis overview":name,exact:true,level:1}).waitFor();
     log("navigate "+name,performance.now()-start);
   };
+  if(design==="security"){
+    const capture = name => page.screenshot({path:out+"screenshots/security/"+name+".png"});
+    await page.route("**/health", route=>route.abort("failed"));
+    await page.reload();
+    await button("Reconnect").waitFor({timeout:15000});
+    await capture("offline");
+    await page.unroute("**/health");
+    await button("Reconnect").click();
+    await button("Browse files").waitFor();
+    check("16 unavailable and reconnect");
+    await form({name:"sample.exe",mimeType:"application/octet-stream",buffer:Buffer.from("fixture")},"Required: Python");
+    await page.getByText("Choose a PDF, DOCX or TXT file.").first().waitFor();
+    assert.ok(await button("Analyze resume").isDisabled());
+    await capture("invalid");
+    check("17 invalid upload");
+    await page.getByLabel("resume",{exact:true}).setInputFiles(out+"fixtures/lab.txt");
+    await page.getByLabel("Extraction mode").selectOption("dynamic");
+    const agree=page.getByRole("checkbox");
+    await agree.check();
+    await page.getByRole("textbox").fill("Required: Python and SQL");
+    assert.equal(await agree.isChecked(),false);
+    await page.getByLabel("Extraction mode").selectOption("local");
+    check("18 changed job clears permission");
+    const a=await submit();
+    const pending=page.waitForEvent("download");
+    await button("Export JSON").click();
+    const file=await pending;
+    assert.equal(file.suggestedFilename(),"CareerLens-analysis.json");
+    const {readFileSync}=await import("node:fs");
+    const report=JSON.parse(readFileSync(await file.path(),"utf8"));
+    assert.deepEqual(report.alignment,a.alignment);
+    assert.equal(report.analysis_id,a.analysis_id);
+    check("19 JSON download");
+    await nav("Recommendations");
+    await page.getByLabel("Recommendation mode").selectOption("rag");
+    await button("Preview external context").click();
+    const dialog=page.getByRole("dialog");
+    await dialog.waitFor();
+    await capture("consent");
+    assert.ok(await button("Authorize and generate").isDisabled());
+    await button("Cancel").click();
+    await dialog.waitFor({state:"hidden"});
+    assert.equal(calls("job")+calls("rag"),0);
+    check("20 consent preview cancelled");
+    await remove(a);
+    check("21 deleted analysis inaccessible");
+    return;
+  }
   if(design==="expiry"){
     await form("lab.txt","Required: SQL");
     await submit();
@@ -38,7 +86,7 @@ export async function run({design,page,form,submit,remove,button,text,response,p
     await button("Download PDF").click();
     const file=await pending;
     assert.equal(file.suggestedFilename(),"CareerLens-"+filename+".pdf");
-    await file.saveAs("../outputs/phase10/reports/browser-"+filename+".pdf");
+    await file.saveAs(out+"reports/browser-"+filename+".pdf");
     log(kind+" download",performance.now()-start);
     await dialog.waitFor({state:"hidden"});
   };
