@@ -1,5 +1,9 @@
 # Local full-stack verification
 
+## Phase 11.1 | Isolated replays
+
+Use the [Phase 11.1 PowerShell sequence](PHASE_11_1_SECURITY_AND_RELIABILITY_REPORT.md#reproduction) with cached MiniLM. Historical commands below name their original destinations. Do not rerun those entry points directly against frozen artifacts. Use scripts.evaluate111 and scripts.browser73 with --phase111 instead. Keep the original ignored baseline manifest. Run one browser stage at a time on free loopback ports.
+
 ## Phase 10 | Reports and browser
 
 Follow the [offline verification sequence](PHASE_10_UI_UX_AND_REPORT_EXPORT_REPORT.md#reproduction). Use the expiry run before the full after run. Preserve the before captures and the original local history manifest. The comparison requires those ignored artifacts.

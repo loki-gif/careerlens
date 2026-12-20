@@ -1,5 +1,9 @@
 # CareerLens
 
+## Phase 11.1 | Local security and reliability
+
+Use a single loopback backend. Sessions expire after 15 minutes by default. Keep analysis links and downloaded files private. Public hosting remains blocked. [Windows startup and configuration](docs/DEPLOYMENT_READINESS.md) · [Security and privacy](docs/SECURITY_AND_PRIVACY.md) · [Verification report](docs/PHASE_11_1_SECURITY_AND_RELIABILITY_REPORT.md). Use the Phase 11.1 harness to preserve historical results.
+
 ## Phase 10 | Review and download
 
 Start with local analysis, check coverage and review requirements before sharing. Choose **Alignment PDF** or generate a **Learning Roadmap** and download its PDF. Evidence, source excerpts, recommendation details and study notes are opt-in. Reports remain on your device. Update the API environment with `python -m pip install -r requirements-api.txt`.

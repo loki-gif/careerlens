@@ -1,5 +1,11 @@
 # CareerLens status
 
+## Phase 11.1 | Verified locally
+
+The [security and reliability checkpoint](PHASE_11_1_SECURITY_AND_RELIABILITY_REPORT.md) adds bounded upload processing, body deadlines, shutdown cleanup, stricter export and external-context checks and separate regression outputs. Final offline results include 734 Python passes, three skips, two cached integrations run separately, 56 UI passes, 21 Edge scenarios, 20 clean automated axe scans, 12 synthetic PDFs and 1,398 unchanged historical files. No live provider calls. No persistent storage work.
+
+[Security model](SECURITY_AND_PRIVACY.md) · [Operational limits and public deployment blockers](DEPLOYMENT_READINESS.md). Next decision is whether to authorize isolated local container planning. No Phase 11.2 work has started.
+
 ## Phase 10 | Verified locally
 
 [Interface and reports](PHASE_10_UI_UX_AND_REPORT_EXPORT_REPORT.md) adds review and evidence filters, scope guidance, weekly capacity and two revision-checked PDF downloads. Verified 713 offline Python tests with three skips, two cached integrations, 56 UI tests, 15 Edge scenarios, 20 clean current axe scans, 12 synthetic PDFs and 1,206 unchanged historical files. No live provider evaluation. Keep deployment, storage and accounts out of this checkpoint. Remaining checks include physical mobile devices, assistive technologies and broader font coverage.

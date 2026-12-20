@@ -146,3 +146,20 @@ def test_replay_after_publication(monkeypatch):
 
 def test_pdf_literal_controls():
     assert clean("<b>\0hello\u202e</b>") == "<b> hello </b>"
+
+def test_retry_stops_after_entry_replaced(monkeypatch):
+    """Make a mock transport time out, then replace the entry during retry delay."""
+    transport = Mock()
+    transport.return_value.getresponse.side_effect = TimeoutError()
+    monkeypatch.setattr("src.provider.http.client.HTTPSConnection", transport)
+    with TestClient(app(), base_url=BASE) as c:
+        key = submit(c).json()["analysis_id"]
+        path = A+"/"+key+"/recommendations"
+        token = c.post(path+"/preview").json()["preview_token"]
+        store = c.app.state.store
+        monkeypatch.setattr("src.provider.time.sleep", lambda _: store.update(store.get(key), None))
+        response = c.post(path, json=dict(mode="rag", preview_token=token,
+                                          allow_external_resume_context=True))
+        assert response.status_code == 409
+        transport.return_value.request.assert_called_once()
+        transport.return_value.close.assert_called_once()

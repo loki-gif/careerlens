@@ -1,5 +1,11 @@
 # CareerLens local API v1
 
+## Phase 11.1 | Temporary state and request boundary
+
+The browser requests GET /api/v1/analyses/{analysis_id}/export?revision=N with the active nonnegative revision. A mismatch returns 409 ANALYSIS_CHANGED. Legacy callers omitting revision receive the current analysis. The filename is CareerLens-analysis.json. JSON includes sensitive details. Report PDF and roadmap version contracts remain in effect. A published entry changes the recommendation preview binding, including after a progress save. Obtain a fresh preview before approving another request.
+
+POST and PATCH have a 30-second default receive deadline (408 REQUEST_TIMEOUT). Send multipart for analysis creation and application/json for other nonempty write bodies (415 JSON_REQUIRED). Additional 413 codes include PDF_EXPANSION, PAGE_LIMIT and ARCHIVE_LIMIT. The API returns no-store, nosniff, frame denial, no-referrer and permissions restrictions. See [configuration](DEPLOYMENT_READINESS.md) for the explicit origin allowlist and environment settings. Health remains a liveness check.
+
 ## Phase 10 | Binary downloads
 
 POST `/api/v1/analyses/{analysis_id}/reports/alignment` and `/api/v1/analyses/{analysis_id}/reports/roadmap` return application/pdf attachments. Pass the matching analysis_id, revision and optional disclosure flags. Roadmap also requires the current plan identity and version. See [request examples and failures](PDF_REPORT_GENERATION_GUIDE.md) and [OpenAPI](openapi.json). Existing JSON exports remain available.
@@ -163,4 +169,4 @@ Default lifetime 900 seconds from creation, unaffected by reads or recommendatio
 
 ### Phase 7.2
 
-Generate TypeScript definitions from docs/openapi.json using openapi-typescript and pin that tool in the future frontend. Regenerate and review diffs on contract changes. Keep analysis and evidence IDs paired. Use multipart for creation and JSON for generation, omit browser credentials, avoid localStorage and display untrusted text as plain text. Allowed browser origins are http://localhost:5173 and http://127.0.0.1:5173 plus same-origin documentation. No React or Node dependencies are installed here.
+Generate TypeScript definitions from docs/openapi.json using openapi-typescript and pin that tool in the future frontend. Regenerate and review diffs on contract changes. Keep analysis and evidence IDs paired. Use multipart for creation and JSON for generation, omit browser credentials, avoid localStorage and display untrusted text as plain text. Allowed browser origins are http://localhost:5173 and http://127.0.0.1:5173 plus same-origin documentation. Frontend dependencies are managed separately in frontend/package-lock.json.
