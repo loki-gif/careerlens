@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from secrets import token_hex
@@ -7,7 +8,7 @@ from time import perf_counter
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers, MutableHeaders
 
-from .settings import HOSTS, ORIGINS
+from .settings import HOSTS
 
 logger = logging.getLogger("career_api")
 
@@ -51,6 +52,9 @@ class Boundary:
                 headers["X-Request-ID"] = scope["request_id"]
                 headers["Cache-Control"] = "no-store"
                 headers["X-Content-Type-Options"] = "nosniff"
+                headers["X-Frame-Options"] = "DENY"
+                headers["Referrer-Policy"] = "no-referrer"
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
             await send(message)
 
         try:
@@ -59,7 +63,7 @@ class Boundary:
             if host.count(":") == 1 or "]:" in host:
                 host = host.rsplit(":", 1)[0]
             if host not in HOSTS or (headers.get("origin") and headers["origin"] not in
-                    (*ORIGINS, "http://" + headers["host"])):
+                    (*self.settings.origins, "http://" + headers["host"])):
                 raise Failure(403, "LOCAL_ONLY", "Use an approved loopback host and origin.")
             if scope["method"] in ("POST", "PATCH"):
                 acquired = self.slots.acquire(blocking=False)
@@ -71,8 +75,13 @@ class Boundary:
                 if not length.isdecimal() or len(length) > 12 or int(length) > limit:
                     raise Failure(413, "REQUEST_TOO_LARGE", "Reduce the upload size.")
                 body = bytearray()
+                deadline = asyncio.get_running_loop().time() + self.settings.body_seconds
                 while True:
-                    event = await receive()
+                    try:
+                        async with asyncio.timeout_at(deadline):
+                            event = await receive()
+                    except TimeoutError:
+                        raise Failure(408, "REQUEST_TIMEOUT", "Upload timed out. Submit again.", True) from None
                     if event["type"] == "http.disconnect":
                         return
                     if len(body) + len(event["body"]) > limit:
@@ -80,6 +89,10 @@ class Boundary:
                     body.extend(event["body"])
                     if not event.get("more_body"):
                         break
+
+                media = headers.get("content-type", "").split(";")[0].strip().lower()
+                if body and scope["path"].rstrip("/") != "/api/v1/analyses" and media != "application/json":
+                    raise Failure(415, "JSON_REQUIRED", "Use application/json for this request.")
 
                 async def replay():
                     nonlocal body

@@ -25,13 +25,13 @@ from . import contracts as api
 from .documents import checked_text, document
 from .errors import Boundary, Failure, problem
 from .recommendations import configured, generate, model_id, preview, provider_failure
-from .settings import APP_VERSION, ORIGINS, Settings
+from .settings import APP_VERSION, Settings
 from .store import Store
 from .review import Draft, Review, propose, suggestions
 from .recalculation import apply_revision
 from . import roadmaps, reports
 
-ERRORS = {code: {"model": api.Problem} for code in (400, 403, 404, 409, 413, 415, 422, 429, 500, 502, 503, 504)}
+ERRORS = {code: {"model": api.Problem} for code in (400, 403, 404, 408, 409, 413, 415, 422, 429, 500, 502, 503, 504)}
 router = APIRouter(prefix="/api/v1", responses=ERRORS)
 router.include_router(roadmaps.router)
 router.include_router(reports.router)
@@ -161,9 +161,11 @@ def delete(analysis_id: str, request: Request):
 
 
 @router.get("/analyses/{analysis_id}/export")
-def export(analysis_id: str, request: Request, response: Response) -> api.Analysis:
+def export(analysis_id: str, request: Request, response: Response, revision: int | None = Query(None, ge=0)) -> api.Analysis:
     view = get_analysis(analysis_id, request)
-    response.headers["Content-Disposition"] = f'attachment; filename="analysis-{view.analysis_id}.json"'
+    if revision is not None and revision != view.review.revision:
+        raise Failure(409, "ANALYSIS_CHANGED", "Refresh the current revision before downloading.")
+    response.headers["Content-Disposition"] = 'attachment; filename="CareerLens-analysis.json"'
     return view
 
 
@@ -215,6 +217,7 @@ async def lifespan(app):
             yield
         finally:
             task.cancel()
+            app.state.store.clear()
 
 
 def create_app(settings=None, *, model=None, clock=monotonic):
@@ -233,7 +236,7 @@ def create_app(settings=None, *, model=None, clock=monotonic):
     if not operational.handlers:
         operational.addHandler(logging.StreamHandler())
     operational.setLevel(logging.INFO)
-    application.add_middleware(CORSMiddleware, allow_origins=list(ORIGINS), allow_credentials=False,
+    application.add_middleware(CORSMiddleware, allow_origins=list(settings.origins), allow_credentials=False,
                                allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"],
                                expose_headers=["X-Request-ID", "Content-Disposition"])
     application.add_middleware(Boundary, settings=settings)

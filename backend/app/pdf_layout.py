@@ -37,7 +37,8 @@ def fonts():
 
 
 def clean(value):
-    return SECRET.sub("[redacted]", " ".join(str(value).split()))
+    text = re.sub(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", " ", str(value))
+    return SECRET.sub("[redacted]", " ".join(text.split()))
 
 
 class Document:

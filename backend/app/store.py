@@ -1,5 +1,5 @@
 """One-process fixed TTL. Size accounting uses the serialized API representation."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from secrets import token_urlsafe
 from threading import RLock
@@ -21,6 +21,7 @@ class Entry:
     job: str
     plan: Plan | None = None
     plan_date: str | None = None
+    consent_nonce: str = field(default_factory=lambda: token_urlsafe(24))
 
 
 class Store:
@@ -29,6 +30,10 @@ class Store:
         self.clock = clock
         self.lock = RLock()
         self.entries = {}
+
+    def clear(self):
+        with self.lock:
+            self.entries.clear()
 
     def purge(self):
         with self.lock:

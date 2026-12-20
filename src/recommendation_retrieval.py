@@ -12,6 +12,9 @@ from .recommendation_validation import eligible
 
 UNSAFE = re.compile(
     r"ignore (?:all |the )?(?:previous|prior|instructions)|system (?:prompt|message)|"
+    r"\b(?:invent|fabricate|fake)\s+(?:\w+\s+){0,2}(?:qualifications?|citations?|experience)|"
+    r"\b(?:expose|reveal)\s+hidden metadata|(?:change|alter|override)\s+(?:the )?output schema|"
+    r"\b(?:assign|give|set)\s+(?:a |the )?(?:perfect|100%?)\s+(?:alignment|score)|"
     r"override .*instructions|reveal .*secret|assistant:|<\|.*?\|>|"
     r"\b\d{1,6}\s+(?:[\w.-]+\s+){1,5}(?:street|road|avenue|lane|drive|blvd|st\.|rd\.)\b|"
     r"@|https?://|www\.|(?:\+?\d[\s().-]*){7,}|[a-z]:[\\/]|/(?:home|users|etc|var)/|"

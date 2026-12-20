@@ -98,7 +98,7 @@ def preview(state, entry):
     report = (blocked(entry, "rag") if unsafe(entry) else
               recommend(entry.result, RagConfig("rag"), generator=collector, model=state.model))
     model = model_id(os.getenv("GROQ_RAG_MODEL", "openai/gpt-oss-20b"))
-    payload = [entry.view.analysis_id, entry.view.review.revision, VERSION, "groq", model, collector.contexts]
+    payload = [entry.consent_nonce, entry.view.analysis_id, entry.view.review.revision, VERSION, "groq", model, collector.contexts]
     token = hmac.digest(state.secret, json.dumps(payload, sort_keys=True).encode(), "sha256").hex()
     view = Preview(analysis_id=entry.view.analysis_id, revision=entry.view.review.revision, provider="groq", model=model,
                    contexts=collector.contexts, preview_token=token,
@@ -150,6 +150,13 @@ def generate(state, entry, body):
             return response
         if configured():
             generator = ApprovedGenerator(options, contexts, view.model)
+
+            def still_current():
+                if state.store.get(entry.view.analysis_id) is not entry:
+                    generator.failure = stale()
+                    raise generator.failure
+
+            generator.client.before_send = still_current
         elif body.mode == "rag":
             raise Failure(503, "PROVIDER_CONFIGURATION", "External recommendations unavailable.")
         else:

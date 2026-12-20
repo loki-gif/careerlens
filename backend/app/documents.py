@@ -8,7 +8,7 @@ from pypdf import PdfReader
 from starlette.datastructures import UploadFile
 
 from src.config import SUPPORTED_EXTENSIONS
-from src.extract_text import DocumentError, extract_text
+from src.extract_text import DocumentError, extract_text, pdf_page_text
 from .errors import Failure
 
 
@@ -20,11 +20,13 @@ def checked_text(text, limit):
     return text
 
 
-def check_archive(path, limit):
+def check_archive(path, settings):
     with ZipFile(path) as archive:
         items = archive.infolist()
         names = {entry.filename for entry in items}
-        if len(items) > 512 or sum(e.file_size for e in items) > limit:
+        if (len(items) > settings.archive_entries
+                or sum(e.file_size for e in items) > settings.expanded_bytes
+                or any(e.file_size > settings.compression_ratio * max(e.compress_size, 1) for e in items)):
             raise Failure(413, "ARCHIVE_LIMIT", "Reduce DOCX size or embedded objects.")
         if len(items) != len(names) or not {"word/document.xml", "[Content_Types].xml", "_rels/.rels"} <= names:
             raise ValueError
@@ -62,7 +64,7 @@ def document(upload, limit, settings):
             if suffix == ".docx":
                 if not data.startswith(b"PK\x03\x04"):
                     raise ValueError
-                check_archive(path, settings.expanded_bytes)
+                check_archive(path, settings)
             elif suffix == ".pdf":
                 if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-2048:]:
                     raise ValueError
@@ -70,8 +72,26 @@ def document(upload, limit, settings):
                     reader = PdfReader(stream, strict=True)
                     if reader.is_encrypted:
                         raise Failure(422, "ENCRYPTED_PDF", "Remove PDF encryption before uploading.")
-                    if len(reader.pages) > 60:
-                        raise Failure(413, "PAGE_LIMIT", "Use at most 60 PDF pages.")
+                    if len(reader.pages) > settings.pdf_pages:
+                        raise Failure(413, "PAGE_LIMIT", f"Use at most {settings.pdf_pages} PDF pages.")
+                    pages = []
+                    remaining = limit
+                    budget = settings.pdf_stream_bytes
+                    for page in reader.pages:
+                        contents = page.get_contents()
+                        if contents is not None:
+                            budget -= len(contents.get_data())
+                            if budget < 0:
+                                raise Failure(413, "PDF_EXPANSION", "Simplify the PDF or upload TXT.")
+                        text = pdf_page_text(page)[1]
+                        remaining -= len(text) + bool(pages)
+                        if remaining < 0:
+                            raise Failure(413, "TEXT_TOO_LONG", "Shorten the extracted text.")
+                        pages.append(text)
+                    result = "\n".join(pages)
+                    if not result.strip():
+                        raise DocumentError("No text")
+                    return checked_text(result, limit)
             elif data.startswith((b"%PDF-", b"PK\x03\x04")):
                 raise ValueError
             return checked_text(extract_text(path), limit)

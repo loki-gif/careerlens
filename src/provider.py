@@ -104,6 +104,7 @@ class Groq:
         self.events = []
         self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
+    before_send = None
     deadline = None
     completion_tokens = 4096
     max_bytes = 2_000_000
@@ -146,6 +147,8 @@ class Groq:
                 if sent >= self.deadline:
                     raise ExtractionError("Extraction deadline exceeded")
                 timeout = min(timeout, self.deadline - sent)
+            if self.before_send is not None:
+                self.before_send()
             conn = http.client.HTTPSConnection("api.groq.com", timeout=timeout)
             try:
                 conn.request("POST", "/openai/v1/chat/completions", body,

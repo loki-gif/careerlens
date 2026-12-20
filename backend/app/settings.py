@@ -1,6 +1,7 @@
 import os
+import re
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict, PositiveInt, field_validator
 
 APP_VERSION = "0.7.1"
 ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
@@ -13,6 +14,12 @@ class Settings(BaseModel):
     resume_chars: PositiveInt = 60000
     job_chars: PositiveInt = 20000
     expanded_bytes: PositiveInt = 20 * 1024**2
+    archive_entries: PositiveInt = 512
+    compression_ratio: PositiveInt = 200
+    pdf_pages: PositiveInt = 60
+    pdf_stream_bytes: PositiveInt = 20 * 1024**2
+    body_seconds: PositiveInt = 30
+    origins: tuple[str, ...] = ORIGINS
     ttl_seconds: PositiveInt = 900
     records: PositiveInt = 20
     store_bytes: PositiveInt = 32 * 1024**2
@@ -25,6 +32,18 @@ class Settings(BaseModel):
     roadmap_nodes: PositiveInt = 128
     roadmap_note: PositiveInt = 400
     roadmap_bytes: PositiveInt = 512000
+
+    @field_validator("origins", mode="before")
+    @classmethod
+    def validate_origins(cls, value):
+        if isinstance(value, str):
+            value = tuple(s.strip() for s in value.split(","))
+        for origin in value:
+            if not re.fullmatch(r"(?:http://(?:localhost|127\.0\.0\.1)|https://[a-z0-9][a-z0-9.-]*)(?::[0-9]{1,5})?", origin):
+                raise ValueError("Use explicit HTTPS or loopback HTTP origins")
+            if origin.count(":") > 1 and not 1 <= int(origin.rsplit(":", 1)[1]) <= 65535:
+                raise ValueError("Invalid origin port")
+        return value
 
     @classmethod
     def configured(cls):
