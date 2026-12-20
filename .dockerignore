@@ -8,6 +8,12 @@
 src/evaluate*.py
 src/*benchmark*.py
 src/*_test.py
+src/test_*.py
+src/cli.py
+src/compare_skills.py
+src/debug_sections.py
+src/inspect_resume.py
+src/job_skill_extraction.py
 !data/taxonomy/*.json
 !data/taxonomy/LICENSES.md
 !knowledge_base/manifest.json
@@ -16,6 +22,7 @@ src/*_test.py
 !docker/model.json
 !docker/LICENSE-MiniLM.txt
 !docker/requirements-linux.lock
+!docker/pip.lock
 !frontend/Dockerfile
 !frontend/nginx.conf
 !frontend/package.json

@@ -7,14 +7,20 @@ COPY docker/model.json docker/model.py ./
 RUN python model.py
 COPY docker/LICENSE-MiniLM.txt /opt/minilm/LICENSE
 
-FROM base AS packages
+FROM base AS tools
+COPY docker/pip.lock /build/pip.lock
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r /build/pip.lock
+
+FROM tools AS packages
 COPY docker/requirements-linux.lock /build/requirements-linux.lock
 RUN --mount=type=cache,target=/root/.cache/pip \
-    python -m venv /opt/venv && /opt/venv/bin/python -m pip install --disable-pip-version-check \
-    --no-compile --only-binary=:all: --require-hashes -r /build/requirements-linux.lock && \
+    python -m venv --without-pip /opt/venv && \
+    python -m pip --python /opt/venv install --disable-pip-version-check \
+    --no-compile --only-binary=:all: --require-hashes -r /build/pip.lock -r /build/requirements-linux.lock && \
     /opt/venv/bin/python -m pip check
 
-FROM base AS runtime
+FROM tools AS runtime
 ENV PATH="/opt/venv/bin:$PATH" HOME=/tmp HF_HOME=/tmp/hf HF_HUB_OFFLINE=1 \
     HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2 \
     MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
