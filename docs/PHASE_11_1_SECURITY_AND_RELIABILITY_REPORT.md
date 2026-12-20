@@ -1,0 +1,13 @@
+# Phase 11.1 | Security and reliability
+
+## Recovery checklist
+
+Run git status -sb and git log -5 --oneline to identify the latest local checkpoint. Preserve outputs/phase111/baseline/history.json. No live AI, remote, storage or container work.
+
+- [x] Audited clean master b75afcf6dba1ac32f9eb5694a3e40256d21f7b36. No AGENTS.md, remotes or cancelled storage changes found. Inspected previous reports, API, frontend, providers, manifests, startup and privacy controls.
+- [x] Fingerprinted 1,398 existing outputs. Isolated baseline 713 passed, 3 skipped, cached integrations 2 passed, UI 56 passed. npm audit reported zero. Added scripts/audit111.py for integrity, history and package checks.
+- [ ] Bound upload expansion, slow request bodies, shutdown retention and browser response policies. Verify with synthetic tests.
+- [ ] Verify consent, adversarial inputs, export freshness and browser recovery.
+- [ ] Run regression replays, resource benchmark, dependencies, integrity and final review.
+
+Next action at baseline is to harden the existing API boundary. Existing controls already include pre-parser admission, a bounded store, secure random IDs and periodic purge. Missing explicit shutdown clear, no body deadline, PDF text limited after a second parse, DOCX limits based on aggregate size without ratio checks. Anonymous public exposure remains blocked.
