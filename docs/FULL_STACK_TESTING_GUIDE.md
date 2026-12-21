@@ -1,5 +1,9 @@
 # Local full-stack verification
 
+## Phase 11.2 | Linux and Windows comparison
+
+Use the [isolated replay commands](PHASE_11_2_DOCKER_CONTAINERIZATION_REPORT.md#reproduction). The published port is 8080. The disposable lifecycle project uses 18082. Native browser checks use 8192 and 5292. Run against a dedicated local verification installation. Do not run older commands that write into frozen output directories. Verification needs the Windows development environment and Edge. Normal Docker application startup does not.
+
 ## Phase 11.1 | Isolated replays
 
 Use the [Phase 11.1 PowerShell sequence](PHASE_11_1_SECURITY_AND_RELIABILITY_REPORT.md#reproduction) with cached MiniLM. Historical commands below name their original destinations. Do not rerun those entry points directly against frozen artifacts. Use scripts.evaluate111 and scripts.browser73 with --phase111 instead. Keep the original ignored baseline manifest. Run one browser stage at a time on free loopback ports.

@@ -1,5 +1,9 @@
 # CareerLens security and privacy
 
+## Local containers
+
+Docker Desktop adds a trusted boundary around the local installation. A loopback NGINX proxy streams API traffic over a private internal network. The backend has no published port, default egress route or provider credential. The frontend also joins a publishing bridge. Default Compose therefore runs local features only. Model and dependency preparation contacts upstream hosts during builds, without user documents. Root filesystems are read-only and scratch areas use bounded tmpfs. Local Docker administrators can still inspect processes and logs. Restart loses retained analyses. No guarantees of physical erasure or multi-user isolation apply. See [deployment guide](DOCKER_DEPLOYMENT_GUIDE.md).
+
 CareerLens is advisory software for reviewing documented evidence. Alignment describes assessed requirements. Coverage shows how much was assessable. Neither is a hiring probability, ATS outcome or verification of competence. Assess alternatives, qualifications and uncertainty before drawing conclusions. Proposed learning and self-reported progress never establish a resume claim.
 
 ## Trust boundaries

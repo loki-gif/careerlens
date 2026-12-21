@@ -1,5 +1,18 @@
 # CareerLens
 
+## Phase 11.2 | Run locally with Docker Desktop
+
+With Docker Desktop running Linux containers on x86-64, run these commands from the project root.
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Wait for both services to become healthy and open [CareerLens](http://127.0.0.1:8080/). Only the frontend is published. The backend uses an internal network and packaged MiniLM. No key or host Python or Node installation is required for application use. Initial build needs network access. Run docker compose down to stop this local deployment and discard temporary sessions.
+
+[Docker deployment guide](docs/DOCKER_DEPLOYMENT_GUIDE.md) · [Verification and limitations](docs/PHASE_11_2_DOCKER_CONTAINERIZATION_REPORT.md). Native development remains available below. Keep this application private to your workstation.
+
 ## Phase 11.1 | Local security and reliability
 
 Use a single loopback backend. Sessions expire after 15 minutes by default. Keep analysis links and downloaded files private. Public hosting remains blocked. [Windows startup and configuration](docs/DEPLOYMENT_READINESS.md) · [Security and privacy](docs/SECURITY_AND_PRIVACY.md) · [Verification report](docs/PHASE_11_1_SECURITY_AND_RELIABILITY_REPORT.md). Use the Phase 11.1 harness to preserve historical results.

@@ -1,5 +1,11 @@
 # Deployment readiness | local only
 
+## Phase 11.2
+
+[Docker Desktop deployment](DOCKER_DEPLOYMENT_GUIDE.md) now serves a production build through local NGINX. It uses an internal API and a single prewarmed worker. The backend process listens on the container network only. Browser traffic uses the published frontend origin. See [verification](PHASE_11_2_DOCKER_CONTAINERIZATION_REPORT.md). User isolation, public ingress and parser isolation remain unresolved.
+
+## Native Phase 11.1 baseline
+
 Phase 11.1 retains a single-user loopback architecture. Public deployment is blocked. No container, account service, persistent data store or public listener was introduced.
 
 ## Windows startup

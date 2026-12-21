@@ -1,5 +1,11 @@
 # CareerLens status
 
+## Phase 11.2 | Local Compose deployment
+
+The [two-service deployment](DOCKER_DEPLOYMENT_GUIDE.md) runs on Docker Desktop Linux amd64 at http://127.0.0.1:8080. The single backend worker initializes verified offline MiniLM weights. No provider credentials, application volumes or public backend port. Native Python and Vite workflows remain available.
+
+[Verification report](PHASE_11_2_DOCKER_CONTAINERIZATION_REPORT.md) covers 734 offline backend passes, two cached integrations, 56 frontend passes, 21 browser scenarios and 12 PDF reports on each platform. Preserved 1,629 historical outputs. Image CVE scanning is incomplete because Docker Scout required authentication. Public deployment remains blocked. No publishing or CI work has begun.
+
 ## Phase 11.1 | Verified locally
 
 The [security and reliability checkpoint](PHASE_11_1_SECURITY_AND_RELIABILITY_REPORT.md) adds bounded upload processing, body deadlines, shutdown cleanup, stricter export and external-context checks and separate regression outputs. Final offline results include 734 Python passes, three skips, two cached integrations run separately, 56 UI passes, 21 Edge scenarios, 20 clean automated axe scans, 12 synthetic PDFs and 1,398 unchanged historical files. No live provider calls. No persistent storage work.
